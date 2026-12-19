@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildPdf, SITE } from "./esheetPdf";
+import { LOGO_DATA_URI, FOOTER_TEXT } from "./brand";
+import MarksTemplateLibrary from "./MarksTemplateLibrary";
+import { QUESTION_PATTERNS, patternCounts, cloneTpl, tplBodyPages, splitParts, roman, qTag } from "./question-patterns";
+import TemplateCustomizer from "./TemplateCustomizer";
 import "./esheets.css";
 import "./premium.css";
 
@@ -18,28 +22,12 @@ const FORMATS = {
   "26": { mcq: 24, shortPages: 9, shortOpts: 8, longSets: 3, longPer: 4, longOpts: 3, rough: 1, duplex: true },
   "34": { mcq: 24, shortPages: 11, shortOpts: 9, longSets: 8, longPer: 2, longOpts: 5, rough: 3, duplex: true },
 };
-const MARKS_TEMPLATES = [
-  { marks: 25, mcq: 5, short: 6, long: 2 },
-  { marks: 30, mcq: 6, short: 6, long: 3 },
-  { marks: 35, mcq: 5, short: 7, long: 4 },
-  { marks: 40, mcq: 10, short: 5, long: 5 },
-  { marks: 50, mcq: 10, short: 10, long: 5 },
-  { marks: 60, mcq: 10, short: 9, long: 8 },
-];
-const THEME_PRESETS = [
-  { name: "Royal Blue", accent: "#3157e8", heading: "#142a52", border: "#9aa9c7", paper: "#ffffff" },
-  { name: "Emerald", accent: "#16866b", heading: "#123d36", border: "#9bbeb4", paper: "#ffffff" },
-  { name: "Burgundy", accent: "#a43d58", heading: "#4c1e32", border: "#c8a3ad", paper: "#fffdfd" },
-  { name: "Classic Black", accent: "#333b4a", heading: "#172033", border: "#aab0bb", paper: "#ffffff" },
-];
 const DEFAULTS = {
-  mode: "student", format: "26", board: "BISE Lahore", session: "2026–2027", className: "10", group: "Science",
+  mode: "institute", format: "26", marksCategory: null, patternId: null, tpl: null, board: "BISE Lahore", session: "2026–2027", className: "10", group: "Science",
   school: "UniSoft School & Academy", teacher: "", phone: "", email: "", tagline: "Learn Beyond Horizon",
   studentName: "", fatherName: "", rollNumber: "", subject: "Physics", exam: "Annual Examination 2027", level: "Matric",
-  paperCode: "512001", ...FORMATS["26"], practice: true, color: "#3157e8", logo: "", showWatermark: true,
-  marksTemplate: -1, shortQuestions: 18, themeName: "Royal Blue", headingColor: "#142a52", borderColor: "#9aa9c7", paperColor: "#ffffff",
-  watermarkMode: "both", watermarkText: "UNISOFT SCHOOL & ACADEMY", watermarkOpacity: 0.08,
-  showStudentFields: true, bulkStudents: "", footerText: "Prepared with UniSoft E-Sheet Studio",
+  paperCode: "512001", ...FORMATS["26"], practice: true, color: "#3157e8", logo: LOGO_DATA_URI, showWatermark: true,
+  showStudentFields: true, bulkStudents: "",
 };
 const SAMPLE_PRESETS = [
   { name: "Matric Science · 26 Sheets", format: "26", className: "10", level: "Matric", group: "Science", subject: "Physics", ...FORMATS["26"] },
@@ -47,7 +35,7 @@ const SAMPLE_PRESETS = [
   { name: "Intermediate ICS · 26 Sheets", format: "26", className: "12", level: "Intermediate", group: "ICS", subject: "Computer Science", ...FORMATS["26"] },
   { name: "Intermediate I.Com · 34 Sheets", format: "34", className: "12", level: "Intermediate", group: "I.Com", subject: "Principles of Accounting", ...FORMATS["34"] },
 ];
-const countPages = (c) => 2 + (c.duplex ? 2 : 0) + +c.shortPages + +c.longSets * +c.longPer + +c.rough;
+const countPages = (c) => 2 + (c.duplex ? 2 : 0) + (c.tpl ? tplBodyPages(c.tpl) : +c.shortPages + +c.longSets * +c.longPer) + +c.rough;
 const safeName = (s) => (s || "E-Sheet").trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "E-Sheet";
 const digs = (s, n, d) => (String(s || "").replace(/\D/g, "") || d).padEnd(n, "0").slice(0, n).split("").map(Number);
 function parseStudents(c) {
@@ -91,18 +79,28 @@ const Bub = ({ cols, rows, fills, delay = 0 }) => (
 function PvTop({ c, total }) {
   return <><div className="pv-bar" /><div className="pv-top">{c.logo ? <img src={c.logo} alt="" /> : <span className="pv-globe" />}<div><b>{c.school.toUpperCase()}</b><small>{[c.teacher, c.phone && `Ph: ${c.phone}`, `${c.subject} - ${c.exam}`].filter(Boolean).join(" | ")}</small></div><em>Page 1 of {total}</em></div><div className="pv-hr" /></>;
 }
+function TplShortPv({ tpl, page }) {
+  const q = tpl.short, P = Math.max(1, +q.pages), idxs = splitParts(q.parts, P)[page] || [];
+  const blocks = idxs.length ? idxs.map((i) => ({ part: i })) : [{ part: Math.max(0, q.parts - 1), cont: true }];
+  const num = String(q.label || "").replace(/\D/g, "");
+  const lines = Math.max(3, Math.min(14, Math.round((245 / blocks.length - 9.6) / Math.max(5, +q.lineGap || 10))));
+  return <>
+    {page === 0 && <h5 className="c">(Section I) - {q.title}</h5>}
+    {blocks.map((b) => <div className="pv-q" key={b.part}><p><b>Q. No. {num} ({roman(b.part + 1)})</b><small>{b.cont ? "(continued) · " : ""}Page {page + 1} of {P} · {q.perMark} mark{q.perMark > 1 ? "s" : ""}</small></p>{Array.from({ length: lines }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div>)}
+  </>;
+}
 function Preview({ c, tab, total }) {
   const roll = digs(c.rollNumber, 6, "482913"), pc = digs(c.paperCode, 4, "5120");
   const rom = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix"].slice(0, c.shortOpts);
+  const tpl = c.tpl, isShort = tab.startsWith("short"), sp = isShort ? Math.max(0, (parseInt(tab.split("-")[1], 10) || 1) - 1) : 0;
+  const heads = tpl ? ["MCQs", ...(tpl.short ? [qTag(tpl.short.label)] : []), "TOTAL"] : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
   return (
-    <div className="preview-paper pv" key={tab} style={{ "--accent": c.color, "--heading": c.headingColor || "#142a52", "--paper": c.paperColor || "#fff", "--sheet-border": c.borderColor || "#9aa9c7" }}>
+    <div className="preview-paper pv" key={tab} style={{ "--accent": c.color }}>
       <div className="pv-scan" />
       {tab === "cover" ? (
         <div className="pv-cover">
-          {c.showWatermark && <div className="pv-watermark" style={{ opacity: c.watermarkOpacity ?? 0.08 }}>
-            {(c.watermarkMode === "logo" || c.watermarkMode === "both") && (c.logo ? <img src={c.logo} alt="" /> : <span className="pv-watermark-globe">U</span>)}
-            {(c.watermarkMode === "text" || c.watermarkMode === "both") && <b>{c.watermarkText || c.school}</b>}
-          </div>}
+          <span className="pv-watermark-logo"><img src={c.logo || LOGO_DATA_URI} alt="" /></span>
+          {c.showWatermark && <span className="pv-ring" />}
           <header>{c.logo ? <img src={c.logo} alt="" /> : <span className="pv-globe big" />}<h3>{c.school.toUpperCase()}</h3></header>
           <p className="pv-tg"><i /> {c.tagline} | {c.phone || "0300-0000000"}</p>
           <h4>PRACTICE E-SHEET</h4><p className="pv-sub">(E-Sheet Pattern • Matric &amp; Inter • All Punjab Boards)</p>
@@ -115,33 +113,20 @@ function Preview({ c, tab, total }) {
           </div>
           <div className="pv-inst"><b>INSTRUCTIONS</b><p>Use BLUE/BLACK ball pen or marker ONLY. Fill/Shade the circle completely.</p>{["Name:", "Father's Name:", "Roll Number (In words):", "Signature of Candidate:"].map((f, i) => <span key={f}>{f} <em>{[c.studentName, c.fatherName, c.rollNumber][i]}</em></span>)}</div>
           <aside>For Smart Syllabus &amp; Pairing Scheme, visit <b>{SITE}</b></aside>
-          <footer><b>{c.school}</b><span>Sample Practice E-Sheet · For Students’ Practice Only</span><span>Page 1 of {total}</span></footer>
+          <footer><b>{FOOTER_TEXT}</b><span>Page 1 of {total}</span></footer>
         </div>
       ) : (
-        <div className="pv-page"><PvTop c={c} total={total} />
+        <div className="pv-page"><span className="pv-watermark-logo"><img src={c.logo || LOGO_DATA_URI} alt="" /></span><PvTop c={c} total={total} />
           <aside className="pv-site">{SITE}</aside>
           {tab === "mcq" && <>
             <div className="pv-row"><div className="pv-box wide"><b>INSTRUCTIONS</b><p>Use BLUE/BLACK ball pen or marker ONLY. Fill/Shade the circle completely.</p><div className="pv-ur small">{[1, 2, 3].map((i) => <s key={i} style={{ width: `${60 + i * 10}%` }} />)}</div></div><div className="pv-box"><b>Paper Code</b><Bub cols={4} rows={10} fills={pc} delay={300} /></div><div className="pv-box"><b>Board I.D.</b><Bub cols={6} rows={10} fills={[]} /></div></div>
             <h5>MCQs RESPONSE PART <small>(TO BE FILLED BY THE STUDENT)</small></h5>
-            <div className="pv-mcq">{Array.from({ length: Math.min(c.mcq, 32) }, (_, i) => <div key={i}><b>{i + 1}.</b>{"ABCD".split("").map((l, j) => <i key={l} className={(i * 3 + 1) % 4 === j ? "on" : ""} style={{ "--d": `${i * 60 + 300}ms` }}>{l}</i>)}</div>)}</div>
-            <h5>AWARD SHEET</h5><div className="pv-award">{["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"].map((x) => <span key={x}>{x}</span>)}</div></>}
-          {tab === "short" && <>
-            <h5 className="c">(Section I) - Short Questions</h5>
-            {[2, 2].map((q, k) => (
-              <div className="pv-q" key={k}>
-                <p>
-                  <b>Q. No. {q}</b>
-                  <u />
-                  {rom.map((r) => <i key={r}>{r}</i>)}
-                </p>
-                {Array.from({ length: 12 }, (_, i) => (
-                  <s key={i} style={{ "--i": i }} />
-                ))}
-              </div>
-            ))}
-          </>}
-          {tab === "long" && <><h5 className="c">(Section II) Long Questions</h5><div className="pv-q tall"><p><b>Q. No.</b><u />{(c.longOpts === 3 ? [5, 6, 7] : [5, 6, 7, 8, 9]).map((r) => <i key={r}>{r}</i>)}<small>(Page 1 of {c.longPer})</small></p>{Array.from({ length: 15 }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div></>}
-          <footer>THIS E-SHEET IS FOR STUDENTS’ PRACTICE ONLY · {SITE}</footer>
+            <div className="pv-mcq">{Array.from({ length: Math.min(tpl ? tpl.mcq.count : c.mcq, 32) }, (_, i) => <div key={i}><b>{i + 1}.</b>{"ABCD".split("").map((l, j) => <i key={l} className={(i * 3 + 1) % 4 === j ? "on" : ""} style={{ "--d": `${i * 60 + 300}ms` }}>{l}</i>)}</div>)}</div>
+            <h5>AWARD SHEET</h5><div className="pv-award" style={{ gridTemplateColumns: `repeat(${heads.length},1fr)` }}>{heads.map((x) => <span key={x}>{x}</span>)}</div></>}
+          {isShort && tpl && <TplShortPv tpl={tpl} page={sp} />}
+          {tab === "short" && !tpl && <><h5 className="c">(Section I) - Short Questions</h5>{[2, 2].map((q, k) => <div className="pv-q" key={k}><p><b>Q. No. {q}</b><u />{rom.map((r) => <i key={r}>{r}</i>)}</p>{Array.from({ length: 6 }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div>)}</>}
+          {tab === "long" && !tpl && <><h5 className="c">(Section II) Long Questions</h5><div className="pv-q tall"><p><b>Q. No.</b><u />{(c.longOpts === 3 ? [5, 6, 7] : [5, 6, 7, 8, 9]).map((r) => <i key={r}>{r}</i>)}<small>(Page 1 of {c.longPer})</small></p>{Array.from({ length: 15 }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div></>}
+          <footer>{FOOTER_TEXT}</footer>
         </div>
       )}
     </div>
@@ -163,23 +148,36 @@ export default function Page() {
   const totalPages = useMemo(() => countPages(config), [config]);
   const students = useMemo(() => parseStudents(config), [config]);
   const fullTotal = totalPages * students.length;
+  const previewTabs = [["cover", "Cover"], ["mcq", "MCQ"], ...(config.tpl ? Array.from({ length: Math.max(1, +config.tpl.short.pages) }, (_, i) => [`short-${i + 1}`, `${config.tpl.short.label} · p${i + 1}`]) : [["short", "Short"], ["long", "Long"]])];
+  const activeTab = previewTabs.some(([id]) => id === previewTab) ? previewTab : "cover";
 
   useEffect(() => {
     try {
       const r = localStorage.getItem(STORAGE_KEY); if (r) setConfig({ ...DEFAULTS, ...JSON.parse(r) });
       const l = localStorage.getItem(SAVED_KEY); if (l) setSaved(JSON.parse(l));
-    } catch { }
+    } catch {}
     setHydrated(true);
   }, []);
-  useEffect(() => { if (hydrated) try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch { } }, [config, hydrated]);
+  useEffect(() => { if (hydrated) try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch {} }, [config, hydrated]);
   useEffect(() => { if (!notice) return; const x = setTimeout(() => setNotice(""), 3200); return () => clearTimeout(x); }, [notice]);
   useEffect(() => { // scroll reveal
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.12 });
     document.querySelectorAll("[data-rv]").forEach((el) => io.observe(el)); return () => io.disconnect();
   }, []);
 
-  const chooseFormat = (f) => { update({ format: f, ...FORMATS[f] }); setNotice(`${f}-sheet layout loaded`); };
-  const applySample = (s) => { setConfig((o) => ({ ...o, ...s, mode: "sample" })); setNotice(`${s.name} loaded`); document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" }); };
+  const chooseFormat = (f) => { update({ format: f, marksCategory: null, patternId: null, tpl: null, ...FORMATS[f] }); setNotice(`${f}-sheet layout loaded`); };
+  const applyPattern = (marksCategory, patternId) => {
+    const pattern = QUESTION_PATTERNS[marksCategory].find((p) => p.id === patternId);
+    const c = patternCounts(pattern), tpl = pattern.tpl ? cloneTpl(pattern.tpl) : null; // working copy: the saved default is never mutated
+    update({
+      format: "custom", marksCategory, patternId, tpl,
+      mcq: c.mcq || 4, shortPages: Math.max(1, c.shortPages), shortOpts: Math.max(4, Math.round(c.shortParts / Math.max(1, c.shortSets))),
+      longSets: Math.max(1, c.longSets), longPer: Math.max(1, Math.round(c.longPages / Math.max(1, c.longSets))), longOpts: c.longParts >= 2 ? 5 : 3, rough: 1,
+      ...(tpl ? { mcq: tpl.mcq.count, shortPages: tpl.short.pages } : {}),
+    });
+    setNotice(`${marksCategory}-marks pattern loaded`);
+  };
+  const applySample = (s) => { setConfig((o) => ({ ...o, tpl: null, marksCategory: null, patternId: null, ...s, mode: "sample" })); setNotice(`${s.name} loaded`); document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" }); };
   const jump = (id) => { setActiveSection(id); requestAnimationFrame(() => document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })); };
   const glow = (e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); };
 
@@ -195,7 +193,7 @@ export default function Page() {
     if (f.size > 2 * 1024 * 1024) return setNotice("Logo must be smaller than 2 MB.");
     const r = new FileReader(); r.onload = () => update({ logo: r.result }); r.readAsDataURL(f);
   }
-  const persist = (n) => { setSaved(n); try { localStorage.setItem(SAVED_KEY, JSON.stringify(n)); } catch { } };
+  const persist = (n) => { setSaved(n); try { localStorage.setItem(SAVED_KEY, JSON.stringify(n)); } catch {} };
   const saveTemplate = () => { const n = templateName.trim(); if (!n) return; persist([{ id: crypto.randomUUID(), name: n, config: { ...config, logo: "" } }, ...saved.filter((x) => x.name !== n)]); setTemplateName(""); setNotice("Template saved to this browser"); };
 
   async function generate(mode) {
@@ -245,14 +243,8 @@ export default function Page() {
         </div>
         <div className="format-row" data-rv><div><b>Select sheet format</b><small>26 = Science style · 34 = Mathematics style</small></div><div className="format-options">{["26", "34"].map((n) => <button type="button" key={n} className={config.format === n ? "selected" : ""} onClick={() => chooseFormat(n)}><span className="format-check"><Icon name="check" size={12} /></span><b>{n} Sheets</b><small>{n === "26" ? "Standard practice layout" : "Extended practice layout"}</small></button>)}</div></div>
 
-        <section className="marks-template-panel" data-rv aria-label="Choose marks template">
-          <div className="marks-template-heading"><div><span className="panel-kicker">NEW FEATURE</span><h3>Choose marks template</h3><p>Pick a paper total to automatically set the question structure.</p></div><span className="new-pill">NEW</span></div>
-          <div className="marks-template-grid">
-            {MARKS_TEMPLATES.map((t, i) => <button type="button" key={t.marks} className={config.marksTemplate === i ? "active" : ""} onClick={() => update({ marksTemplate: i, mcq: t.mcq, shortQuestions: t.short, shortPages: Math.ceil(t.short / 2), longSets: t.long, longPer: 1 })}>
-              <strong>{t.marks}</strong><span>Marks</span><small>{t.mcq} MCQs · {t.short} Short · {t.long} Long</small>
-            </button>)}
-          </div>
-        </section>
+        <div data-rv><MarksTemplateLibrary marks={config.marksCategory || 25} patternId={config.patternId} tpl={config.tpl} onPick={applyPattern} /></div>
+        {config.tpl && <TemplateCustomizer tpl={config.tpl} onChange={(tpl) => update({ tpl, mcq: tpl.mcq.count, shortPages: tpl.short.pages })} onReset={() => applyPattern(config.marksCategory, config.patternId)} />}
 
         <div className="builder-shortcuts" data-rv><div className="shortcut-heading"><span className="shortcut-kicker">QUICK NAVIGATION</span><b>Where would you like to go?</b></div>
           <div className="shortcut-list">{[["identity", "Exam details"], ["people", "Student & institute"], ["layout", "Sheet structure"], ["design", "Branding"]].map(([id, l], i) => <button type="button" key={id} className={activeSection === id ? "current" : ""} onClick={() => jump(id)}><span>0{i + 1}</span>{l}<b>↗</b></button>)}
@@ -282,33 +274,27 @@ export default function Page() {
                 <div className="upload-control"><input ref={bulkRef} type="file" accept=".csv,text/csv" onChange={handleCsv} hidden /><button type="button" className="upload-button" onClick={() => bulkRef.current?.click()}><Icon name="file" size={16} /> Import student CSV</button><a className="text-link" href={`data:text/csv;charset=utf-8,${encodeURIComponent("Student Name,Father Name,Roll Number\nAli Ahmed,Ahmed Raza,1001")}`} download="unisoft-student-template.csv">CSV template</a></div>
                 <div className="inline-info"><Icon name="building" size={16} /><span><b>{students.length} sheet set{students.length === 1 ? "" : "s"} queued</b><small>Each student gets a full {config.format}-sheet sequence.</small></span></div></>
                 : <div className="field-grid two-col"><Field label="Student name"><input value={config.studentName} onChange={(e) => update({ studentName: e.target.value })} /></Field><Field label="Father's name"><input value={config.fatherName} onChange={(e) => update({ fatherName: e.target.value })} /></Field><Field label="Roll number"><input value={config.rollNumber} onChange={(e) => update({ rollNumber: e.target.value })} /></Field></div>}
-              <Field label="Institute logo"><div className="upload-control"><input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} hidden /><button type="button" className="upload-button" onClick={() => fileRef.current?.click()}><Icon name="file" size={16} /> Upload logo</button>{config.logo && <button type="button" className="remove-logo" onClick={() => update({ logo: "" })}>Remove</button>}<small>PNG, JPG or WebP · max 2 MB</small></div></Field>
+              <Field label="Institute logo"><div className="upload-control"><input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} hidden /><button type="button" className="upload-button" onClick={() => fileRef.current?.click()}><Icon name="file" size={16} /> Upload logo</button>{config.logo !== LOGO_DATA_URI && <button type="button" className="remove-logo" onClick={() => update({ logo: LOGO_DATA_URI })}>Use UniSoft logo</button>}<small>PNG, JPG or WebP · max 2 MB</small></div></Field>
             </Section>
             <Section id="layout" open={activeSection === "layout"} onToggle={() => setActiveSection(activeSection === "layout" ? "" : "layout")} title="Page layout & structure" subtitle={`${totalPages} pages per student`}>
+              {config.tpl && <div className="inline-info"><Icon name="sliders" size={16} /><span><b>Structure comes from the question pattern</b><small>Edit MCQs, parts, marks and pages in the Question Pattern panel above.</small></span></div>}
               <div className="field-grid two-col">
+                {!config.tpl && <>
                 <NumberField label="MCQ questions" value={config.mcq} min={4} max={32} onChange={(v) => update({ mcq: v })} />
                 <NumberField label="Short-answer pages" value={config.shortPages} min={1} max={20} onChange={(v) => update({ shortPages: v })} />
                 <Field label="Parts per short question"><div className="segmented">{[8, 9].map((v) => <button key={v} type="button" className={config.shortOpts === v ? "on" : ""} onClick={() => update({ shortOpts: v })}>{v} parts</button>)}</div></Field>
                 <NumberField label="Long question sets" value={config.longSets} min={1} max={10} onChange={(v) => update({ longSets: v })} />
                 <NumberField label="Pages per long set" value={config.longPer} min={1} max={6} onChange={(v) => update({ longPer: v })} />
                 <Field label="Long question choices"><div className="segmented"><button type="button" className={config.longOpts === 3 ? "on" : ""} onClick={() => update({ longOpts: 3 })}>5 – 7</button><button type="button" className={config.longOpts === 5 ? "on" : ""} onClick={() => update({ longOpts: 5 })}>5 – 9 + A/B</button></div></Field>
+                </>}
                 <NumberField label="Rough-work pages" value={config.rough} min={0} max={6} onChange={(v) => update({ rough: v })} />
               </div>
               <div className="toggle-list"><Toggle label="“NOT FOR USE” duplex back pages" checked={config.duplex} onChange={(v) => update({ duplex: v })} /><Toggle label="Practice-only footer" checked={config.practice} onChange={(v) => update({ practice: v })} /><Toggle label="Print student details on cover" checked={config.showStudentFields} onChange={(v) => update({ showStudentFields: v })} /></div>
             </Section>
             <Section id="design" open={activeSection === "design"} onToggle={() => setActiveSection(activeSection === "design" ? "" : "design")} title="Branding & appearance" subtitle="Accent colour, cover watermark, footer">
-              <Field label="Theme presets"><div className="theme-presets">{THEME_PRESETS.map((t) => <button type="button" key={t.name} className={config.themeName === t.name ? "active" : ""} onClick={() => update({ themeName: t.name, color: t.accent, headingColor: t.heading, borderColor: t.border, paperColor: t.paper })}><i style={{ background: t.accent }} /><span>{t.name}</span></button>)}</div></Field>
-              <div className="field-grid two-col">
-                <Field label="Accent colour"><input type="color" value={config.color} onChange={(e) => update({ color: e.target.value, themeName: "Custom" })} /></Field>
-                <Field label="Heading colour"><input type="color" value={config.headingColor || "#142a52"} onChange={(e) => update({ headingColor: e.target.value, themeName: "Custom" })} /></Field>
-                <Field label="Border colour"><input type="color" value={config.borderColor || "#9aa9c7"} onChange={(e) => update({ borderColor: e.target.value, themeName: "Custom" })} /></Field>
-                <Field label="Paper background"><input type="color" value={config.paperColor || "#ffffff"} onChange={(e) => update({ paperColor: e.target.value, themeName: "Custom" })} /></Field>
-              </div>
-              <div className="toggle-list"><Toggle label="Cover watermark" checked={config.showWatermark} onChange={(v) => update({ showWatermark: v })} /></div>
-              <Field label="Watermark content"><div className="segmented">{[["logo", "Logo"], ["text", "Text"], ["both", "Logo + Text"]].map(([v, l]) => <button key={v} type="button" className={(config.watermarkMode || "both") === v ? "on" : ""} onClick={() => update({ watermarkMode: v })}>{l}</button>)}</div></Field>
-              <Field label="Watermark text"><input value={config.watermarkText || ""} onChange={(e) => update({ watermarkText: e.target.value })} placeholder="Institute name or tagline" /></Field>
-              <Field label={`Watermark opacity · ${Math.round((config.watermarkOpacity ?? 0.08) * 100)}%`}><input type="range" min="0.02" max="0.2" step="0.01" value={config.watermarkOpacity ?? 0.08} onChange={(e) => update({ watermarkOpacity: Number(e.target.value) })} /></Field>
-              <Field label="Footer text" hint="Used when the practice-only footer is off"><input value={config.footerText} onChange={(e) => update({ footerText: e.target.value })} /></Field>
+              <Field label="Accent colour"><div className="color-picker">{COLORS.map((c) => <button key={c} type="button" aria-label={`Choose ${c}`} className={config.color === c ? "chosen" : ""} style={{ background: c }} onClick={() => update({ color: c })} />)}<input type="color" aria-label="Custom colour" value={config.color} onChange={(e) => update({ color: e.target.value })} /></div></Field>
+              <div className="toggle-list"><Toggle label="Cover decorative rings" checked={config.showWatermark} onChange={(v) => update({ showWatermark: v })} /></div>
+              <Field label="Footer (fixed on every page)"><div className="fixed-footer">{FOOTER_TEXT}</div></Field>
             </Section>
             <div className="saved-area" id="saved-templates"><div className="saved-heading"><span><b>Saved templates</b><small>Keep your preferred configurations</small></span><span className="saved-count">{saved.length}</span></div>
               <div className="save-template"><input value={templateName} onChange={(e) => setTemplateName(e.target.value)} placeholder="Name this template" /><button type="button" disabled={!templateName.trim()} onClick={saveTemplate}>Save</button></div>
@@ -317,10 +303,10 @@ export default function Page() {
           </aside>
 
           <section className="preview-column" id="live-preview" aria-label="E-Sheet preview" data-rv>
-            <div className="preview-toolbar"><div><span className="live-indicator" /> LIVE PREVIEW <small>Mirrors the PDF</small></div><div className="preview-tabs">{[["cover", "Cover"], ["mcq", "MCQ"], ["short", "Short"], ["long", "Long"]].map(([id, l]) => <button key={id} type="button" className={previewTab === id ? "active" : ""} onClick={() => setPreviewTab(id)}>{l}</button>)}</div></div>
-            <div className="preview-stage"><Preview c={config} tab={previewTab} total={totalPages} /></div>
+            <div className="preview-toolbar"><div><span className="live-indicator" /> LIVE PREVIEW <small>Mirrors the PDF</small></div><div className="preview-tabs">{previewTabs.map(([id, l]) => <button key={id} type="button" className={activeTab === id ? "active" : ""} onClick={() => setPreviewTab(id)}>{l}</button>)}</div></div>
+            <div className="preview-stage"><Preview c={config} tab={activeTab} total={totalPages} /></div>
             <div className="summary-card"><div className="summary-head"><div><span>YOUR CONFIGURATION</span><b>Ready to generate</b></div><span className="summary-ready"><Icon name="check" size={13} /> Ready</span></div>
-              <div className="summary-stats"><div><small>Format</small><b>{config.format} Sheets</b></div><div><small>Pages / student</small><b key={totalPages} className="pop">{totalPages}</b></div><div><small>PDF pages</small><b key={fullTotal} className="pop">{fullTotal}</b></div></div>
+              <div className="summary-stats"><div><small>Format</small><b>{config.marksCategory ? `${config.marksCategory} Marks` : `${config.format} Sheets`}</b></div><div><small>Pages / student</small><b key={totalPages} className="pop">{totalPages}</b></div><div><small>PDF pages</small><b key={fullTotal} className="pop">{fullTotal}</b></div></div>
               <div className="summary-details"><span>{config.board}</span><span>Class {config.className}</span><span>{config.group}</span><span>{config.session}</span><span>{config.subject}</span></div>
               <div className="export-actions"><button type="button" className="outline-action" disabled={!!progress} onClick={() => generate("preview")}><Icon name="file" size={17} /> Preview PDF</button><button type="button" className="outline-action" disabled={!!progress} onClick={() => generate("print")}><Icon name="printer" size={17} /> Print</button><button type="button" className="download-action shine" disabled={!!progress} onClick={() => generate("download")}><Icon name="download" size={17} />{progress ? `Building ${Math.round(progress * 100)}%` : "Download PDF"}</button></div>
               <p className="export-note">A4 PDF · {students.length} student record{students.length === 1 ? "" : "s"} · {SITE} printed on the page border</p></div>
@@ -339,7 +325,7 @@ export default function Page() {
     </main>
 
     <div className="quick-export-bar" role="region" aria-label="Quick PDF actions">
-      <div className="quick-export-status"><span className="quick-status-dot" /><span><b>{config.format}-Sheet format</b><small>{students.length} student{students.length === 1 ? "" : "s"} · {fullTotal} PDF pages</small></span></div>
+      <div className="quick-export-status"><span className="quick-status-dot" /><span><b>{config.marksCategory ? `${config.marksCategory}-Marks pattern` : `${config.format}-Sheet format`}</b><small>{students.length} student{students.length === 1 ? "" : "s"} · {fullTotal} PDF pages</small></span></div>
       <button type="button" className="quick-preview" disabled={!!progress} onClick={() => generate("preview")}><Icon name="file" size={17} /><span>Preview PDF</span></button>
       <button type="button" className="quick-print" disabled={!!progress} onClick={() => generate("print")}><Icon name="printer" size={17} /><span>Print</span></button>
       <button type="button" className="quick-download" disabled={!!progress} onClick={() => generate("download")}><Icon name="download" size={17} /><span>{progress ? `Generating ${Math.round(progress * 100)}%` : "Download PDF"}</span></button>

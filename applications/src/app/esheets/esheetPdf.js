@@ -1,5 +1,7 @@
 // app/esheetPdf.js — UniSoft E-Sheet PDF engine (A4). npm i jspdf
 import { jsPDF } from "jspdf";
+import { LOGO_DATA_URI, FOOTER_TEXT } from "./brand";
+import { splitParts, roman, qTag } from "./question-patterns";
 
 export const SITE = "apps.unisoftpvt.com";
 const NAVY = [14, 42, 82];
@@ -40,13 +42,17 @@ export async function buildPdf(cfg, students, onProgress) {
   const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
   pdf.setProperties({ title: `${cfg.school} - ${cfg.subject} Practice E-Sheet`, author: cfg.school, subject: SITE });
   const A = rgb(cfg.color), code = `000${cfg.paperCode}`;
+  const tpl = cfg.tpl || null; // configurable template object (predefined patterns); null = legacy 26/34 layouts
   const duplex = !!cfg.duplex, nShort = +cfg.shortPages, nSets = +cfg.longSets, nPer = +cfg.longPer;
 
   const plan = [{ t: "cover" }];
   if (duplex) plan.push({ t: "blank" });
   plan.push({ t: "mcq" }); if (duplex) plan.push({ t: "blank" });
-  for (let i = 0; i < nShort; i++) plan.push({ t: "short", i });
-  for (let s = 0; s < nSets; s++) for (let k = 1; k <= nPer; k++) plan.push({ t: "long", k, first: s === 0 && k === 1 });
+  if (tpl) { for (let i = 0; i < (tpl.short ? Math.max(1, +tpl.short.pages || 1) : 0); i++) plan.push({ t: "tshort", i }); }
+  else {
+    for (let i = 0; i < nShort; i++) plan.push({ t: "short", i });
+    for (let s = 0; s < nSets; s++) for (let k = 1; k <= nPer; k++) plan.push({ t: "long", k, first: s === 0 && k === 1 });
+  }
   for (let i = 0; i < +cfg.rough; i++) plan.push({ t: "rough" });
   const N = plan.length, total = N * students.length;
 
@@ -78,11 +84,20 @@ export async function buildPdf(cfg, students, onProgress) {
     [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([x, y, a, b]) => { pdf.line(x + dx, y, x + dx + a * L, y); pdf.line(x + dx, y, x + dx, y + b * L); });
   };
   const fmt = (u) => (u.startsWith("data:image/jpeg") ? "JPEG" : u.startsWith("data:image/webp") ? "WEBP" : "PNG");
+  const brandLogo = cfg.logo || LOGO_DATA_URI;
   const logo = (x, y, s) => {
-    if (cfg.logo) { try { pdf.addImage(cfg.logo, fmt(cfg.logo), x, y, s, s); return; } catch {} }
+    try { pdf.addImage(brandLogo, fmt(brandLogo), x, y, s, s); return; } catch {}
     pdf.setDrawColor(...A); pdf.setLineWidth(0.5); const c = s / 2;
     pdf.circle(x + c, y + c, c, "S"); pdf.setLineWidth(0.3); pdf.ellipse(x + c, y + c, c, c * 0.4, "S"); pdf.ellipse(x + c, y + c, c * 0.4, c, "S");
     pdf.setFillColor(...A); pdf.circle(x + c + c * 0.55, y + c - c * 0.4, c * 0.14, "F");
+  };
+  // logo watermark, stamped centre of EVERY page (cover included)
+  const watermark = () => {
+    try {
+      pdf.saveGraphicsState(); pdf.setGState(new pdf.GState({ opacity: 0.07 }));
+      const s = 100; pdf.addImage(brandLogo, fmt(brandLogo), 105 - s / 2 + dx, 148 - s / 2, s, s, undefined, "FAST");
+      pdf.restoreGraphicsState();
+    } catch {}
   };
 
   /* chrome for content pages */
@@ -99,40 +114,30 @@ export async function buildPdf(cfg, students, onProgress) {
     t(SITE, 6, 155 + w / 2, { angle: 90 }, 9, "bold", A);
     t("DO NOT FOLD · STAPLE · CUT", 8.8, 155 + 20, { angle: 90 }, 5, "normal", 130);
     [[19.4, 285.5], [198, 285.5]].forEach(([x, y]) => { pdf.setDrawColor(20); pdf.setLineWidth(0.4); pdf.line(x, y - 2, x, y + 0.3); pdf.line(x - 1.3, y + 0.3, x + 1.3, y + 0.3); });
-    t(cfg.practice ? `THIS E-SHEET IS FOR STUDENTS' PRACTICE ONLY · ${SITE}` : cfg.footerText || SITE, 105, 291.3, { align: "center" }, 6.5, "normal", A);
+    if (cfg.practice) t(`THIS E-SHEET IS FOR STUDENTS' PRACTICE ONLY`, 105, 289.4, { align: "center" }, 6.2, "normal", A);
+    t(FOOTER_TEXT, 105, 292.6, { align: "center" }, 6, "bold", 90);
+    watermark();
   };
   const folio = (p) => { t(String(p).padStart(2, "0"), 24.7, 34, {}, 8, "bold"); t(code, 192.5, 34, { align: "right" }, 8, "bold"); };
   const note = () => { const im = urduImg([UR.write], { w: 150, pt: 7.2, align: "center" }); pdf.addImage(im.url, "PNG", 30 + dx, 29.5 - im.h / 2, im.w, im.h, im.alias, "FAST"); };
 
   /* ───── COVER (matches the supplied screenshot) ───── */
   const cover = (st, p) => {
-    dx = 0;
-    if (cfg.showWatermark) {
-      const mode = cfg.watermarkMode || "both";
-      try { pdf.setGState(new pdf.GState({ opacity: Math.max(0.02, Math.min(0.2, Number(cfg.watermarkOpacity ?? 0.08))) })); } catch {}
-      if (mode === "logo" || mode === "both") {
-        if (cfg.logo) { try { pdf.addImage(cfg.logo, fmt(cfg.logo), 76, 112, 68, 68); } catch {} }
-        else { pdf.setDrawColor(218, 224, 239); pdf.setLineWidth(0.7); pdf.circle(110, 146, 31, "S"); pdf.ellipse(110, 146, 31, 12, "S"); pdf.ellipse(110, 146, 12, 31, "S"); }
-      }
-      if (mode === "text" || mode === "both") {
-        pdf.setTextColor(205, 211, 226); pdf.setFont("helvetica", "bold"); pdf.setFontSize(15);
-        pdf.text(String(cfg.watermarkText || cfg.school || "UNISOFT").toUpperCase(), 105, 151, { align: "center", angle: -32 });
-      }
-      try { pdf.setGState(new pdf.GState({ opacity: 1 })); } catch {}
-    }
-    logo(14, 9, 21);
-    let size = 24, title = cfg.school.toUpperCase();
-    pdf.setFont("times", "bold"); while (size > 11) { pdf.setFontSize(size); if (pdf.getTextWidth(title) <= 148) break; size--; }
-    t(title, 117, 18, { align: "center" }, size, "bold", cfg.headingColor ? rgb(cfg.headingColor) : NAVY, "times");
+    dx = 0; watermark();
+    if (cfg.showWatermark) { pdf.setDrawColor(231, 228, 247); pdf.setLineWidth(0.5); [[52, 52], [52, 24], [24, 52], [46, 34], [34, 46]].forEach(([a, b]) => pdf.ellipse(112, 152, a, b, "S")); }
+    logo(13, 8, 24);
+    let size = 27, title = cfg.school.toUpperCase();
+    pdf.setFont("times", "bold"); while (size > 13) { pdf.setFontSize(size); if (pdf.getTextWidth(title) <= 148) break; size--; }
+    t(title, 117, 19, { align: "center" }, size, "bold", NAVY, "times");
     const tg = `${cfg.tagline ? cfg.tagline + "   |   " : ""}${cfg.phone ? "Ph: " + cfg.phone : ""}`;
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); const tw = pdf.getTextWidth(tg);
-    t(tg, 117, 26, { align: "center" }, 7, "bold", NAVY);
-    pdf.setFillColor(...A); pdf.circle(117 - tw / 2 - 3, 25.3, 0.8, "F");
-    ln(44, 25.3, 117 - tw / 2 - 6, 25.3, A, 0.5); ln(117 + tw / 2 + 4, 25.3, 190, 25.3, A, 0.5);
-    pdf.setCharSpace(1.6); t("PRACTICE E-SHEET", 105, 40, { align: "center" }, 27, "bold", [20, 28, 48], "times"); pdf.setCharSpace(0);
-    t("(E-Sheet Pattern  •  Matric & Inter  •  All Punjab Boards)", 105, 46.5, { align: "center" }, 9, "bold", A);
-    pdf.setCharSpace(0.7); t(`PRACTICE SHEET FOR ${cfg.exam.toUpperCase()}`, 105, 55, { align: "center" }, 6.8, "bold", 30); pdf.setCharSpace(0);
-    t("Subject:", 61, 65, {}, 12, "bold"); ln(83, 65.5, 143, 65.5, 20, 0.35); t(cfg.subject, 85, 64.2, {}, 10, "normal", 50);
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); const tw = pdf.getTextWidth(tg);
+    t(tg, 117, 27.5, { align: "center" }, 8, "bold", NAVY);
+    pdf.setFillColor(...A); pdf.circle(117 - tw / 2 - 3, 26.6, 0.9, "F");
+    ln(44, 26.6, 117 - tw / 2 - 6, 26.6, A, 0.5); ln(117 + tw / 2 + 4, 26.6, 190, 26.6, A, 0.5);
+    pdf.setCharSpace(1.8); t("PRACTICE E-SHEET", 105, 42, { align: "center" }, 30, "bold", [20, 28, 48], "times"); pdf.setCharSpace(0);
+    t("(E-Sheet Pattern  •  Matric & Inter  •  All Punjab Boards)", 105, 48.8, { align: "center" }, 10, "bold", A);
+    pdf.setCharSpace(0.7); t(`PRACTICE SHEET FOR ${cfg.exam.toUpperCase()}`, 105, 57, { align: "center" }, 7.4, "bold", 30); pdf.setCharSpace(0);
+    t("Subject:", 61, 66.5, {}, 13, "bold"); ln(83, 67, 143, 67, 20, 0.35); t(cfg.subject, 85, 65.7, {}, 11, "normal", 50);
     // date + session bubbles
     "DDMMYYYY".split("").forEach((c, i) => t(c, 86.5 + i * 5.2 + 2.6, 79, { align: "center" }, 6, "bold", 60));
     t("Date:", 83, 85, { align: "right" }, 9, "bold"); entry(86, 80.5, 8, 5.2, 6.6);
@@ -178,8 +183,7 @@ export async function buildPdf(cfg, students, onProgress) {
     t(a1, 199, y0, { angle: 90 }, 6.8, "normal", 60); t(SITE, 199, y0 - w1, { angle: 90 }, 7.6, "bold", A);
     // footer
     ln(12, 286, 198, 286, 215, 0.3);
-    t(cfg.school, 12, 291, {}, 6.2, "bold", NAVY);
-    t("Sample Practice E-Sheet", 98, 291, { align: "center" }, 6.4, "bold", A); t("·  For Students' Practice Only", 128, 291, { align: "center" }, 5.6, "normal", 110);
+    t(FOOTER_TEXT, 105, 291, { align: "center" }, 6.6, "bold", A);
     t(`Page ${p} of ${N}`, 198, 291, { align: "right" }, 6.2, "bold", 70);
   };
 
@@ -219,11 +223,12 @@ export async function buildPdf(cfg, students, onProgress) {
     ur(["(امیدوار خود پُر کرے)"], 150, 119.8, { w: 43, pt: 7 });
     rc(24.7, 129, 168.9, 10.7, 20, 0.35);
     const nh = urduImg([UR.mcq], { w: 150, pt: 6.8, align: "center" }); pdf.addImage(nh.url, "PNG", 34 + dx, 131.2 - nh.h / 2 + 0.6, nh.w, nh.h, nh.alias, "FAST");
-    t("PLEASE CAREFULLY READ THE QUESTIONS FROM YOUR PAPER AND FILL THE CIRCLES AGAINST EACH", 109, 137.6, { align: "center" }, 7, "bold");
-    const count = Math.min(32, Math.max(4, +cfg.mcq || 24)), rowsN = Math.ceil(count / 4), sh = (rowsN - 6) * 6.7;
+    { const msg = tpl?.mcq?.instruction || "PLEASE CAREFULLY READ THE QUESTIONS FROM YOUR PAPER AND FILL THE CIRCLES AGAINST EACH"; let fs = 7; pdf.setFont("helvetica", "bold"); while (fs > 4.5) { pdf.setFontSize(fs); if (pdf.getTextWidth(msg) <= 160) break; fs -= 0.25; } t(msg, 109, 137.6, { align: "center" }, fs, "bold"); }
+    const count = tpl ? Math.min(32, Math.max(1, +tpl.mcq.count || 1)) : Math.min(32, Math.max(4, +cfg.mcq || 24));
+    const cols = tpl ? Math.min(4, Math.ceil(count / 6)) : 4, rowsN = Math.ceil(count / cols), sh = (rowsN - 6) * 6.7, cpitch = 166 / cols, cox = (cpitch - 41.5) / 2;
     bracket(24.7, 141, 193.6, 191 + sh);
-    for (let c = 0; c < 4; c++) {
-      const x = 37 + c * 41.5; pdf.setFillColor(12); pdf.rect(x + dx, 143, 27.6, 5.2, "F"); ln(x, 143, x, 149 + rowsN * 6.7, 20, 0.5);
+    for (let c = 0; c < cols; c++) {
+      const x = 37 + cox + c * cpitch; pdf.setFillColor(12); pdf.rect(x + dx, 143, 27.6, 5.2, "F"); ln(x, 143, x, 149 + rowsN * 6.7, 20, 0.5);
       ["A", "B", "C", "D"].forEach((l, i) => t(l, x + 4 + i * 6.8, 147.1, { align: "center" }, 8.5, "bold", 255));
       for (let r = 0; r < rowsN; r++) {
         const n = c * rowsN + r + 1; if (n > count) break; const yy = 153 + r * 6.7;
@@ -234,8 +239,10 @@ export async function buildPdf(cfg, students, onProgress) {
     const ay = 195 + sh; t("AWARD SHEET", 31.5, ay, {}, 12.5, "bold"); t("(FOR OFFICIAL USE IN MARKING CENTRE)", 78, ay, {}, 6.2, "bold");
     ur(["(صرف ممتحن پُر کرے)"], 150, ay - 5.4, { w: 43, pt: 7 });
     bracket(24.7, ay + 3.8, 193.6, 273); const pitch = (47.7 - sh) / 9;
-    ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"].forEach((h, i) => {
-      const x = 30.4 + i * 15.75, w = i === 9 ? 18.7 : 10, d = i === 9 ? 3 : 2, top = ay + 6;
+    const heads = tpl ? ["MCQs", ...(tpl.short ? [qTag(tpl.short.label)] : []), "TOTAL"] : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
+    heads.forEach((h, i) => {
+      const isTot = i === heads.length - 1;
+      const x = tpl ? 30.4 + i * ((172.2 - 30.4) / (heads.length - 1)) : 30.4 + i * 15.75, w = isTot ? 18.7 : tpl ? 24 : 10, d = isTot ? 3 : 2, top = ay + 6;
       rc(x, top, w, 9, 20, 0.35); ln(x, top + 4.6, x + w, top + 4.6, 20, 0.3);
       t(h, x + w / 2, top + 3.4, { align: "center" }, 6.4, "bold"); t("Marks", x + w / 2, top + 8, { align: "center" }, 6.4, "bold");
       entry(x, top + 9, d, w / d, 7); grid(x + w / d / 2, top + 19, d, 10, w / d, pitch, Math.min(1.8, pitch * 0.36));
@@ -244,11 +251,8 @@ export async function buildPdf(cfg, students, onProgress) {
   };
 
   /* ───── SHORT / LONG / ROUGH ───── */
-  const blocksTotal = nShort * 2;
-  const shortQuestionCount = Math.max(1, +cfg.shortQuestions || blocksTotal);
-  const qOf = (b) => cfg.marksTemplate >= 0
-    ? (b < shortQuestionCount ? 2 + b : null)
-    : (b < Math.floor(blocksTotal / 3) * 3 ? 2 + Math.floor(b / Math.max(1, Math.floor(blocksTotal / 3))) : null);
+  const blocksTotal = nShort * 2, per = Math.max(1, Math.floor(blocksTotal / 3));
+  const qOf = (b) => (b < per * 3 ? 2 + Math.floor(b / per) : null);
   const qHead = (y0, num, labels, tail, second) => {
     const yc = y0 + 4.9; t(`Q. No.${num ? " " + num : ""}`, 25.6, yc + 1.5, {}, 10, "bold");
     const bx = num ? 43 : 41; rc(bx, yc - 3.6, 6, 7.2, 50, 0.3); let x = bx + 10.2;
@@ -264,9 +268,28 @@ export async function buildPdf(cfg, students, onProgress) {
       if (k) dashed(157.5);
       if (q == null) return;
       qHead(y0, q, ROM.slice(0, +cfg.shortOpts));
-      for (let i = 0; i < 12; i++) ln(24.7, y0 + 9.6 + i * 9.1, 193.2, y0 + 9.6 + i * 9.1, 150, 0.2);
+      for (let i = 0; i < 11; i++) ln(24.7, y0 + 9.6 + i * 10.05, 193.2, y0 + 9.6 + i * 10.05, 150, 0.2);
     });
   };
+  /* template short pages: parts are spread over the physical pages; each part gets its own ruled block */
+  const tplShort = (k) => {
+    const q = tpl.short, P = Math.max(1, Math.floor(+q.pages) || 1), dist = splitParts(q.parts, P), idxs = dist[k] || [];
+    const num = String(q.label || "").replace(/\D/g, "") || "";
+    if (k === 0) t(`(Section I) - ${q.title}`, 109, 35.2, { align: "center" }, 9.5, "bold");
+    rc(24.7, 37.7, 168.5, 245, 110, 0.2);
+    const blocks = idxs.length ? idxs.map((i) => ({ part: i })) : [{ part: Math.max(0, q.parts - 1), cont: true }];
+    const H = 245 / blocks.length, gap = Math.max(5, +q.lineGap || 10);
+    blocks.forEach((b, j) => {
+      const y0 = 37.7 + j * H, yc = y0 + 4.9;
+      if (j) { pdf.setLineDash([1, 1.3], 0); ln(24.7, y0, 193.2, y0, 90, 0.25); pdf.setLineDash([], 0); }
+      t(`Q. No. ${num}`, 25.6, yc + 1.5, {}, 10, "bold");
+      rc(43, yc - 3.6, 14, 7.2, 50, 0.3); t(`(${roman(b.part + 1)})`, 50, yc + 1.4, { align: "center" }, 9, "bold");
+      t(`${b.cont ? "(continued)  " : ""}Page ${k + 1} of ${P}`, 109, yc + 1.4, { align: "center" }, 7.5, "normal", 90);
+      t(`[${q.perMark} mark${q.perMark > 1 ? "s" : ""}]`, 192, yc + 1.4, { align: "right" }, 8, "bold", 90);
+      for (let y = y0 + 9.6; y < y0 + H - 1; y += gap) ln(24.7, y, 193.2, y, 150, 0.2);
+    });
+  };
+  const tplNote = () => { pdf.setFont("helvetica", "italic"); pdf.setFontSize(7.2); pdf.splitTextToSize(tpl.short.instruction || "", 150).slice(0, 2).forEach((l, i) => t(l, 109, 28.6 + i * 3.4, { align: "center" }, 7.2, "italic", 70)); };
   const long = (k, first) => {
     if (first) t("(Section II) Long Questions", 109, 35.2, { align: "center" }, 9.5, "bold");
     rc(24.7, 37.7, 168.5, 245, 110, 0.2);
@@ -279,7 +302,7 @@ export async function buildPdf(cfg, students, onProgress) {
     for (let i = 0; 47.3 + i * 10.05 < 281; i++) ln(24.7, 47.3 + i * 10.05, 193.2, 47.3 + i * 10.05, 150, 0.2);
   };
   const rough = () => {
-    rc(15.5, 40, 168.5, 242, 110, 0.5); pdf.setFillColor(255); pdf.rect(19 + dx, 38, 30, 4, "F"); t("ROUGH WORK", 20.5, 41.5, {}, 12, "bold");
+    rc(15.5, 40, 168.5, 242, 110, 0.5); pdf.setFillColor(255); pdf.rect(19 + dx, 38, 30, 4, "F"); t("ROUGH WORK", 20.5, 41.5, {}, 11, "bold");
   };
 
   /* ───── render ───── */
@@ -292,6 +315,7 @@ export async function buildPdf(cfg, students, onProgress) {
         chrome(p); dx = duplex && p % 2 === 0 ? -7.3 : 0;
         if (it.t === "blank") { dx = 0; blank(p); }
         else if (it.t === "mcq") { dx = duplex && p % 2 === 0 ? -7.3 : 0; mcq(p); }
+        else if (it.t === "tshort") { folio(p); tplNote(); tplShort(it.i); }
         else { folio(p); note(); if (it.t === "short") short(it.i); else if (it.t === "long") long(it.k, it.first); else rough(); }
       }
       dx = 0; done++; onProgress?.(done / total);
