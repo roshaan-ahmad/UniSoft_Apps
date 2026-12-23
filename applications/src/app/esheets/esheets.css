@@ -1862,6 +1862,20 @@ textarea:focus-visible {
   height: 31px;
   font-size: 17px;
 }
+.logo{
+  display: block;
+  position: relative;
+  width: 40px;
+  height: auto;
+  border-radius: 100%;
+}
+.logo_2{
+  display: block;
+  position: relative;
+  width: 20px;
+  height: auto;
+  border-radius: 100%;
+}
 .footer-brand b {
   font-size: 14px;
 }

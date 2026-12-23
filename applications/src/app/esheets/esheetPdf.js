@@ -1,7 +1,7 @@
 // app/esheetPdf.js — UniSoft E-Sheet PDF engine (A4). npm i jspdf
 import { jsPDF } from "jspdf";
 import { LOGO_DATA_URI, FOOTER_TEXT } from "./brand";
-import { splitParts, roman, qTag } from "./question-patterns";
+import { roman, qTag, normalizeTpl } from "./question-patterns";
 
 export const SITE = "apps.unisoftpvt.com";
 const NAVY = [14, 42, 82];
@@ -42,14 +42,16 @@ export async function buildPdf(cfg, students, onProgress) {
   const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
   pdf.setProperties({ title: `${cfg.school} - ${cfg.subject} Practice E-Sheet`, author: cfg.school, subject: SITE });
   const A = rgb(cfg.color), code = `000${cfg.paperCode}`;
-  const tpl = cfg.tpl || null; // configurable template object (predefined patterns); null = legacy 26/34 layouts
+  const tpl = cfg.tpl ? normalizeTpl(cfg.tpl) : null; // configurable template object (predefined patterns); null = legacy 26/34 layouts. Normalized defensively in case an older tpl shape was persisted.
   const duplex = !!cfg.duplex, nShort = +cfg.shortPages, nSets = +cfg.longSets, nPer = +cfg.longPer;
 
   const plan = [{ t: "cover" }];
   if (duplex) plan.push({ t: "blank" });
   plan.push({ t: "mcq" }); if (duplex) plan.push({ t: "blank" });
-  if (tpl) { for (let i = 0; i < (tpl.short ? Math.max(1, +tpl.short.pages || 1) : 0); i++) plan.push({ t: "tshort", i }); }
-  else {
+  if (tpl) {
+    (tpl.shorts || []).forEach((s, si) => { for (let i = 0; i < Math.max(1, +s.pages || 1); i++) plan.push({ t: "tsec", kind: "short", si, i }); });
+    (tpl.longs || []).forEach((s, si) => { for (let i = 0; i < Math.max(1, +s.pages || 1); i++) plan.push({ t: "tsec", kind: "long", si, i }); });
+  } else {
     for (let i = 0; i < nShort; i++) plan.push({ t: "short", i });
     for (let s = 0; s < nSets; s++) for (let k = 1; k <= nPer; k++) plan.push({ t: "long", k, first: s === 0 && k === 1 });
   }
@@ -74,7 +76,7 @@ export async function buildPdf(cfg, students, onProgress) {
     pdf.circle(x + dx, y, r, "S");
     if (o.x) { pdf.setLineWidth(0.3); const d = r * 0.62; pdf.line(x + dx - d, y - d, x + dx + d, y + d); pdf.line(x + dx - d, y + d, x + dx + d, y - d); return; }
     if (o.half) { half(x, y, r); return; }
-    if (l !== "") t(l, x, y + r * 0.4, { align: "center" }, o.fs || r * 3.2, "normal", 110);
+    if (l !== "") t(l, x, y + r * 0.4, { align: "center" }, o.fs || r * 3.2, o.st || "normal", o.col ?? 110);
   };
   const ur = (paras, x, y, o) => { const im = urduImg(paras, o); pdf.addImage(im.url, "PNG", x + dx, y, im.w, im.h, im.alias, "FAST"); return im.h; };
   const entry = (x, y, n, w, h) => { for (let i = 0; i < n; i++) rc(x + i * w, y, w, h, 80, 0.2); };
@@ -239,7 +241,7 @@ export async function buildPdf(cfg, students, onProgress) {
     const ay = 195 + sh; t("AWARD SHEET", 31.5, ay, {}, 12.5, "bold"); t("(FOR OFFICIAL USE IN MARKING CENTRE)", 78, ay, {}, 6.2, "bold");
     ur(["(صرف ممتحن پُر کرے)"], 150, ay - 5.4, { w: 43, pt: 7 });
     bracket(24.7, ay + 3.8, 193.6, 273); const pitch = (47.7 - sh) / 9;
-    const heads = tpl ? ["MCQs", ...(tpl.short ? [qTag(tpl.short.label)] : []), "TOTAL"] : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
+    const heads = tpl ? ["MCQs", ...tpl.shorts.map((s) => qTag(s.label)), ...tpl.longs.map((s) => qTag(s.label)), "TOTAL"] : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
     heads.forEach((h, i) => {
       const isTot = i === heads.length - 1;
       const x = tpl ? 30.4 + i * ((172.2 - 30.4) / (heads.length - 1)) : 30.4 + i * 15.75, w = isTot ? 18.7 : tpl ? 24 : 10, d = isTot ? 3 : 2, top = ay + 6;
@@ -271,25 +273,38 @@ export async function buildPdf(cfg, students, onProgress) {
       for (let i = 0; i < 11; i++) ln(24.7, y0 + 9.6 + i * 10.05, 193.2, y0 + 9.6 + i * 10.05, 150, 0.2);
     });
   };
-  /* template short pages: parts are spread over the physical pages; each part gets its own ruled block */
-  const tplShort = (k) => {
-    const q = tpl.short, P = Math.max(1, Math.floor(+q.pages) || 1), dist = splitParts(q.parts, P), idxs = dist[k] || [];
-    const num = String(q.label || "").replace(/\D/g, "") || "";
-    if (k === 0) t(`(Section I) - ${q.title}`, 109, 35.2, { align: "center" }, 9.5, "bold");
+  /* template short/long pages — heading style matches the BISE sheet:
+     SHORT : "Q. No. 2" (printed) + write-in box + circled roman bubbles (i)…(n) for ALL parts of that question.
+     LONG  : page 1 of each question → "Q. No." + write-in box + bubbles (5)(6)(7) (one per long question) + "(Page 1 of n)";
+             later pages → only "(Page k of n)" above the ruled lines.
+     Everything (numbers, part counts, pages, line spacing) comes from the template object. */
+  const BLOCKS_PER_SHORT_PAGE = 2;
+  const tplSec = (kind, si, k) => {
+    const list = kind === "short" ? tpl.shorts : tpl.longs, q = list[si];
+    const P = Math.max(1, Math.floor(+q.pages) || 1), gap = Math.max(5, +q.lineGap || 10);
+    const num = String(q.label || "").replace(/\D/g, "");
+    if (si === 0 && k === 0) t(kind === "short" ? `(Section I) - ${q.title}` : `(Section II) ${q.title}`, 109, 35.2, { align: "center" }, 9.5, "bold");
     rc(24.7, 37.7, 168.5, 245, 110, 0.2);
-    const blocks = idxs.length ? idxs.map((i) => ({ part: i })) : [{ part: Math.max(0, q.parts - 1), cont: true }];
-    const H = 245 / blocks.length, gap = Math.max(5, +q.lineGap || 10);
-    blocks.forEach((b, j) => {
-      const y0 = 37.7 + j * H, yc = y0 + 4.9;
-      if (j) { pdf.setLineDash([1, 1.3], 0); ln(24.7, y0, 193.2, y0, 90, 0.25); pdf.setLineDash([], 0); }
-      t(`Q. No. ${num}`, 25.6, yc + 1.5, {}, 10, "bold");
-      rc(43, yc - 3.6, 14, 7.2, 50, 0.3); t(`(${roman(b.part + 1)})`, 50, yc + 1.4, { align: "center" }, 9, "bold");
-      t(`${b.cont ? "(continued)  " : ""}Page ${k + 1} of ${P}`, 109, yc + 1.4, { align: "center" }, 7.5, "normal", 90);
-      t(`[${q.perMark} mark${q.perMark > 1 ? "s" : ""}]`, 192, yc + 1.4, { align: "right" }, 8, "bold", 90);
-      for (let y = y0 + 9.6; y < y0 + H - 1; y += gap) ln(24.7, y, 193.2, y, 150, 0.2);
-    });
+    if (kind === "short") {
+      const labels = Array.from({ length: Math.max(1, +q.parts || 1) }, (_, i) => roman(i + 1)), H = 245 / BLOCKS_PER_SHORT_PAGE;
+      for (let j = 0; j < BLOCKS_PER_SHORT_PAGE; j++) {
+        const y0 = 37.7 + j * H, yc = y0 + 4.9; if (j) dashed(y0 - 0.2);
+        t(`Q. No. ${num}`, 25.6, yc + 1.5, {}, 10, "bold");
+        rc(43, yc - 3.6, 6, 7.2, 50, 0.3);
+        labels.forEach((l, i) => bub(53.2 + i * 6.4, yc, 2.4, l, { fs: l.length > 2 ? 4.4 : 5 }));
+        for (let y = y0 + 9.6; y < y0 + H - 1; y += gap) ln(24.7, y, 193.2, y, 150, 0.2);
+      }
+    } else {
+      const yc = 37.7 + 4.9, nums = list.map((s) => String(s.label || "").replace(/\D/g, "")).filter(Boolean);
+      if (k === 0) {
+        t("Q. No.", 25.6, yc + 1.5, {}, 10, "bold"); rc(41, yc - 3.6, 6, 7.2, 50, 0.3);
+        nums.forEach((n, i) => bub(51.2 + i * 7.4, yc, 3, n, { fs: 8.5, st: "bold", col: 30 }));
+        t(`(Page 1 of ${P})`, 51.2 + nums.length * 7.4 - 1.4, yc + 1.2, {}, 7.5);
+      } else t(`(Page ${k + 1} of ${P})`, 27, 44.2, {}, 7.5);
+      for (let y = 47.3; y < 281; y += gap) ln(24.7, y, 193.2, y, 150, 0.2);
+    }
   };
-  const tplNote = () => { pdf.setFont("helvetica", "italic"); pdf.setFontSize(7.2); pdf.splitTextToSize(tpl.short.instruction || "", 150).slice(0, 2).forEach((l, i) => t(l, 109, 28.6 + i * 3.4, { align: "center" }, 7.2, "italic", 70)); };
+  const tplNote = (kind, si) => { const q = (kind === "short" ? tpl.shorts : tpl.longs)[si]; pdf.setFont("helvetica", "italic"); pdf.setFontSize(7.2); pdf.splitTextToSize(q.instruction || "", 150).slice(0, 2).forEach((l, i) => t(l, 109, 22.8 + i * 3, { align: "center" }, 7, "italic", 70)); };
   const long = (k, first) => {
     if (first) t("(Section II) Long Questions", 109, 35.2, { align: "center" }, 9.5, "bold");
     rc(24.7, 37.7, 168.5, 245, 110, 0.2);
@@ -315,7 +330,7 @@ export async function buildPdf(cfg, students, onProgress) {
         chrome(p); dx = duplex && p % 2 === 0 ? -7.3 : 0;
         if (it.t === "blank") { dx = 0; blank(p); }
         else if (it.t === "mcq") { dx = duplex && p % 2 === 0 ? -7.3 : 0; mcq(p); }
-        else if (it.t === "tshort") { folio(p); tplNote(); tplShort(it.i); }
+        else if (it.t === "tsec") { folio(p); tplNote(it.kind, it.si); note(); tplSec(it.kind, it.si, it.i); }
         else { folio(p); note(); if (it.t === "short") short(it.i); else if (it.t === "long") long(it.k, it.first); else rough(); }
       }
       dx = 0; done++; onProgress?.(done / total);

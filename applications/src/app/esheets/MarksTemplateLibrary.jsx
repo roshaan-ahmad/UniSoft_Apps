@@ -29,16 +29,21 @@ export default function MarksTemplateLibrary({ marks, patternId, onPick, tpl }) 
         })}
       </div>
       {active?.predefined && patternId === active.id && (() => {
-        const t = tpl && tpl.id === active.id ? tpl : active.tpl, m = t.mcq, q = t.short;
+        const t = tpl && tpl.id === active.id ? tpl : active.tpl, m = t.mcq;
+        const shortTotal = t.shorts.reduce((s, q) => s + q.parts * q.perMark, 0);
+        const longTotal = t.longs.reduce((s, q) => s + q.parts * q.perMark, 0);
+        const total = m.count * m.perMark + shortTotal + longTotal;
         return (
           <div className="tpl-summary">
             <b>{active.name}</b>
             <ul>
               <li>MCQs: {m.count} × {m.perMark} = {m.count * m.perMark} marks</li>
-              <li>Short questions: {q.parts} × {q.perMark} = {q.parts * q.perMark} marks</li>
-              <li>Long questions: None</li>
-              <li>Short-answer pages: {q.pages}</li>
-              <li>Total: {m.count * m.perMark + q.parts * q.perMark} marks</li>
+              {t.shorts.map((q) => <li key={q.label}>{q.label} ({q.parts} parts): {q.parts} × {q.perMark} = {q.parts * q.perMark} marks</li>)}
+              {t.longs.map((q) => <li key={q.label}>{q.label} ({q.parts} parts): {q.parts} × {q.perMark} = {q.parts * q.perMark} marks</li>)}
+              {!t.longs.length && <li>Long questions: None</li>}
+              <li>Short-answer pages: {t.shorts.reduce((s, q) => s + (+q.pages || 0), 0)}{t.longs.length ? ` · Long-answer pages: ${t.longs.reduce((s, q) => s + (+q.pages || 0), 0)}` : ""}</li>
+              <li>Rough-work pages: {t.rough ?? 0}</li>
+              <li>Total: {total} marks</li>
             </ul>
           </div>
         );

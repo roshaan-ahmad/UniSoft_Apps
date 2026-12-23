@@ -15,7 +15,7 @@ const applications = [
     status: "Live Product",
     icon: "ES",
     features: ["Custom Templates", "PDF Generation", "Institute Branding"],
-    href: "https://apps.unisoftpvt.com/esheets",
+    href: "/esheets",
     preview: "/esheet.png",
     live: true,
     featured: true,
@@ -113,8 +113,8 @@ function BrandLogo() {
       />
 
       <span className={styles.brandText}>
-        <strong>UNISOFT</strong>
-        <small>APPLICATIONS</small>
+        <strong>Apps</strong>
+        <small>By UniSoft Pvt.Ltd</small>
       </span>
     </a>
   );

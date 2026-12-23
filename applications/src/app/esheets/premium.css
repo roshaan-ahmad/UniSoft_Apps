@@ -172,3 +172,9 @@
 .tpl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tpl-text{margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.tpl-wide{grid-column:1/-1}
 @media(max-width:700px){.tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tpl-summary ul{grid-template-columns:1fr}}
+
+/* per-section cards inside the template customizer (25- and 60-mark templates) */
+.tpl-section{border:1px solid #e9edf6;border-radius:12px;padding:12px 14px;margin:0 0 12px;background:#fbfcff}
+.tpl-section-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.tpl-section-head b{font-size:13px;color:#1b2c52}.tpl-section-head span{font-size:11px;color:#758099;flex:1}
+.tpl-section-head em{font-style:normal;font-size:11px;font-weight:800;color:#3157e8;background:#eef2ff;padding:3px 8px;border-radius:20px}

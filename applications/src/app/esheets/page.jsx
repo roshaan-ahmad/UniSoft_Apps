@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { buildPdf, SITE } from "./esheetPdf";
 import { LOGO_DATA_URI, FOOTER_TEXT } from "./brand";
 import MarksTemplateLibrary from "./MarksTemplateLibrary";
-import { QUESTION_PATTERNS, patternCounts, cloneTpl, tplBodyPages, splitParts, roman, qTag } from "./question-patterns";
+import { QUESTION_PATTERNS, patternCounts, cloneTpl, normalizeTpl, tplBodyPages, tplMarks, splitParts, roman, alpha, partLabel, qTag } from "./question-patterns";
 import TemplateCustomizer from "./TemplateCustomizer";
 import "./esheets.css";
 import "./premium.css";
+import logo from "../../../public/newLogo.jpeg";
+import Image from "next/image";
 
 const STORAGE_KEY = "unisoft-esheet-studio-v5";
 const SAVED_KEY = "unisoft-esheet-presets-v5";
@@ -36,6 +38,7 @@ const SAMPLE_PRESETS = [
   { name: "Intermediate I.Com · 34 Sheets", format: "34", className: "12", level: "Intermediate", group: "I.Com", subject: "Principles of Accounting", ...FORMATS["34"] },
 ];
 const countPages = (c) => 2 + (c.duplex ? 2 : 0) + (c.tpl ? tplBodyPages(c.tpl) : +c.shortPages + +c.longSets * +c.longPer) + +c.rough;
+// NOTE: when a template is active, c.rough is kept in sync with c.tpl.rough by applyPattern() and the TemplateCustomizer onChange above.
 const safeName = (s) => (s || "E-Sheet").trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "E-Sheet";
 const digs = (s, n, d) => (String(s || "").replace(/\D/g, "") || d).padEnd(n, "0").slice(0, n).split("").map(Number);
 function parseStudents(c) {
@@ -79,21 +82,33 @@ const Bub = ({ cols, rows, fills, delay = 0 }) => (
 function PvTop({ c, total }) {
   return <><div className="pv-bar" /><div className="pv-top">{c.logo ? <img src={c.logo} alt="" /> : <span className="pv-globe" />}<div><b>{c.school.toUpperCase()}</b><small>{[c.teacher, c.phone && `Ph: ${c.phone}`, `${c.subject} - ${c.exam}`].filter(Boolean).join(" | ")}</small></div><em>Page 1 of {total}</em></div><div className="pv-hr" /></>;
 }
-function TplShortPv({ tpl, page }) {
-  const q = tpl.short, P = Math.max(1, +q.pages), idxs = splitParts(q.parts, P)[page] || [];
-  const blocks = idxs.length ? idxs.map((i) => ({ part: i })) : [{ part: Math.max(0, q.parts - 1), cont: true }];
-  const num = String(q.label || "").replace(/\D/g, "");
-  const lines = Math.max(3, Math.min(14, Math.round((245 / blocks.length - 9.6) / Math.max(5, +q.lineGap || 10))));
-  return <>
-    {page === 0 && <h5 className="c">(Section I) - {q.title}</h5>}
-    {blocks.map((b) => <div className="pv-q" key={b.part}><p><b>Q. No. {num} ({roman(b.part + 1)})</b><small>{b.cont ? "(continued) · " : ""}Page {page + 1} of {P} · {q.perMark} mark{q.perMark > 1 ? "s" : ""}</small></p>{Array.from({ length: lines }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div>)}
-  </>;
+// Renders one physical page of ONE template section (a short or a long question). Plain printed
+// question number + part label only — never a bubble — matching the PDF renderer exactly.
+function TplSecPv({ tpl, kind, si, page }) {
+  const list = kind === "short" ? tpl.shorts : tpl.longs, q = list[si];
+  const P = Math.max(1, +q.pages), num = String(q.label || "").replace(/\D/g, "");
+  const gap = Math.max(5, +q.lineGap || 10), first = si === 0 && page === 0;
+  const head = first && <h5 className="c">{kind === "short" ? `(Section I) - ${q.title}` : `(Section II) ${q.title}`}</h5>;
+  if (kind === "short") {
+    const lines = Math.max(3, Math.min(14, Math.round((122.5 - 9.6) / gap)));
+    return <>{head}{[0, 1].map((k) => <div className="pv-q" key={k}><p><b>Q. No. {num}</b><u />{Array.from({ length: Math.max(1, +q.parts) }, (_, i) => <i key={i}>{roman(i + 1)}</i>)}</p>{Array.from({ length: lines }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div>)}</>;
+  }
+  const nums = list.map((s) => String(s.label || "").replace(/\D/g, "")).filter(Boolean);
+  const lines = Math.max(3, Math.min(20, Math.round(230 / gap)));
+  return <>{head}<div className="pv-q tall">{page === 0
+    ? <p><b>Q. No.</b><u />{nums.map((n) => <i key={n}>{n}</i>)}<small>(Page 1 of {P})</small></p>
+    : <p><small>(Page {page + 1} of {P})</small></p>}{Array.from({ length: lines }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div></>;
+}
+// Tab id "sec-{short|long}-{sectionIndex}-{pageIndex}" addresses one physical page of one template section.
+function parseSecTab(tab) {
+  const m = /^sec-(short|long)-(\d+)-(\d+)$/.exec(tab);
+  return m ? { kind: m[1], si: +m[2], page: +m[3] } : null;
 }
 function Preview({ c, tab, total }) {
   const roll = digs(c.rollNumber, 6, "482913"), pc = digs(c.paperCode, 4, "5120");
   const rom = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix"].slice(0, c.shortOpts);
-  const tpl = c.tpl, isShort = tab.startsWith("short"), sp = isShort ? Math.max(0, (parseInt(tab.split("-")[1], 10) || 1) - 1) : 0;
-  const heads = tpl ? ["MCQs", ...(tpl.short ? [qTag(tpl.short.label)] : []), "TOTAL"] : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
+  const tpl = c.tpl ? normalizeTpl(c.tpl) : null, secTab = parseSecTab(tab);
+  const heads = tpl ? ["MCQs", ...tpl.shorts.map((s) => qTag(s.label)), ...tpl.longs.map((s) => qTag(s.label)), "TOTAL"] : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
   return (
     <div className="preview-paper pv" key={tab} style={{ "--accent": c.color }}>
       <div className="pv-scan" />
@@ -123,7 +138,7 @@ function Preview({ c, tab, total }) {
             <h5>MCQs RESPONSE PART <small>(TO BE FILLED BY THE STUDENT)</small></h5>
             <div className="pv-mcq">{Array.from({ length: Math.min(tpl ? tpl.mcq.count : c.mcq, 32) }, (_, i) => <div key={i}><b>{i + 1}.</b>{"ABCD".split("").map((l, j) => <i key={l} className={(i * 3 + 1) % 4 === j ? "on" : ""} style={{ "--d": `${i * 60 + 300}ms` }}>{l}</i>)}</div>)}</div>
             <h5>AWARD SHEET</h5><div className="pv-award" style={{ gridTemplateColumns: `repeat(${heads.length},1fr)` }}>{heads.map((x) => <span key={x}>{x}</span>)}</div></>}
-          {isShort && tpl && <TplShortPv tpl={tpl} page={sp} />}
+          {secTab && tpl && <TplSecPv tpl={tpl} kind={secTab.kind} si={secTab.si} page={secTab.page} />}
           {tab === "short" && !tpl && <><h5 className="c">(Section I) - Short Questions</h5>{[2, 2].map((q, k) => <div className="pv-q" key={k}><p><b>Q. No. {q}</b><u />{rom.map((r) => <i key={r}>{r}</i>)}</p>{Array.from({ length: 6 }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div>)}</>}
           {tab === "long" && !tpl && <><h5 className="c">(Section II) Long Questions</h5><div className="pv-q tall"><p><b>Q. No.</b><u />{(c.longOpts === 3 ? [5, 6, 7] : [5, 6, 7, 8, 9]).map((r) => <i key={r}>{r}</i>)}<small>(Page 1 of {c.longPer})</small></p>{Array.from({ length: 15 }, (_, i) => <s key={i} style={{ "--i": i }} />)}</div></>}
           <footer>{FOOTER_TEXT}</footer>
@@ -148,17 +163,22 @@ export default function Page() {
   const totalPages = useMemo(() => countPages(config), [config]);
   const students = useMemo(() => parseStudents(config), [config]);
   const fullTotal = totalPages * students.length;
-  const previewTabs = [["cover", "Cover"], ["mcq", "MCQ"], ...(config.tpl ? Array.from({ length: Math.max(1, +config.tpl.short.pages) }, (_, i) => [`short-${i + 1}`, `${config.tpl.short.label} · p${i + 1}`]) : [["short", "Short"], ["long", "Long"]])];
+  const previewTabs = [["cover", "Cover"], ["mcq", "MCQ"], ...(config.tpl
+    ? [
+      ...config.tpl.shorts.flatMap((s, si) => Array.from({ length: Math.max(1, +s.pages) }, (_, i) => [`sec-short-${si}-${i}`, `${s.label} · p${i + 1}`])),
+      ...config.tpl.longs.flatMap((s, si) => Array.from({ length: Math.max(1, +s.pages) }, (_, i) => [`sec-long-${si}-${i}`, `${s.label} · p${i + 1}`])),
+    ]
+    : [["short", "Short"], ["long", "Long"]])];
   const activeTab = previewTabs.some(([id]) => id === previewTab) ? previewTab : "cover";
 
   useEffect(() => {
     try {
-      const r = localStorage.getItem(STORAGE_KEY); if (r) setConfig({ ...DEFAULTS, ...JSON.parse(r) });
-      const l = localStorage.getItem(SAVED_KEY); if (l) setSaved(JSON.parse(l));
-    } catch {}
+      const r = localStorage.getItem(STORAGE_KEY); if (r) { const parsed = JSON.parse(r); setConfig({ ...DEFAULTS, ...parsed, tpl: parsed.tpl ? normalizeTpl(parsed.tpl) : null }); }
+      const l = localStorage.getItem(SAVED_KEY); if (l) setSaved(JSON.parse(l).map((it) => ({ ...it, config: { ...it.config, tpl: it.config?.tpl ? normalizeTpl(it.config.tpl) : null } })));
+    } catch { }
     setHydrated(true);
   }, []);
-  useEffect(() => { if (hydrated) try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch {} }, [config, hydrated]);
+  useEffect(() => { if (hydrated) try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch { } }, [config, hydrated]);
   useEffect(() => { if (!notice) return; const x = setTimeout(() => setNotice(""), 3200); return () => clearTimeout(x); }, [notice]);
   useEffect(() => { // scroll reveal
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.12 });
@@ -173,7 +193,7 @@ export default function Page() {
       format: "custom", marksCategory, patternId, tpl,
       mcq: c.mcq || 4, shortPages: Math.max(1, c.shortPages), shortOpts: Math.max(4, Math.round(c.shortParts / Math.max(1, c.shortSets))),
       longSets: Math.max(1, c.longSets), longPer: Math.max(1, Math.round(c.longPages / Math.max(1, c.longSets))), longOpts: c.longParts >= 2 ? 5 : 3, rough: 1,
-      ...(tpl ? { mcq: tpl.mcq.count, shortPages: tpl.short.pages } : {}),
+      ...(tpl ? { mcq: tpl.mcq.count, shortPages: tpl.shorts.reduce((s, q) => s + (+q.pages || 0), 0), rough: tpl.rough ?? 1 } : {}),
     });
     setNotice(`${marksCategory}-marks pattern loaded`);
   };
@@ -193,7 +213,7 @@ export default function Page() {
     if (f.size > 2 * 1024 * 1024) return setNotice("Logo must be smaller than 2 MB.");
     const r = new FileReader(); r.onload = () => update({ logo: r.result }); r.readAsDataURL(f);
   }
-  const persist = (n) => { setSaved(n); try { localStorage.setItem(SAVED_KEY, JSON.stringify(n)); } catch {} };
+  const persist = (n) => { setSaved(n); try { localStorage.setItem(SAVED_KEY, JSON.stringify(n)); } catch { } };
   const saveTemplate = () => { const n = templateName.trim(); if (!n) return; persist([{ id: crypto.randomUUID(), name: n, config: { ...config, logo: "" } }, ...saved.filter((x) => x.name !== n)]); setTemplateName(""); setNotice("Template saved to this browser"); };
 
   async function generate(mode) {
@@ -212,7 +232,7 @@ export default function Page() {
   return <div className="es-app">
     <div className="announcement"><span className="announcement-dot" /> BISE Lahore practice formats · Academic session 2026–2027 <a href="https://unisoftpvt.com" target="_blank" rel="noreferrer">Explore UniSoft <Icon name="arrow" size={13} /></a></div>
     <nav className="site-nav">
-      <a className="brand" href="#top" aria-label="UniSoft E-Sheet Studio"><span className="brand-mark">U</span><span><b>UniSoft</b><small>E-Sheet Studio</small></span></a>
+      <a className="brand" href="#top" aria-label="UniSoft E-Sheet Studio"><Image src={logo} alt="logo" className="logo" /><span><b>E-Sheet Studio</b><small>Powered by UniSoft Pvt.Ltd</small></span></a>
       <button className="mobile-menu" onClick={() => setMobileMenu((v) => !v)} aria-label="Toggle navigation"><Icon name={mobileMenu ? "close" : "menu"} /></button>
       <div className={`nav-links ${mobileMenu ? "show" : ""}`}>
         {[["#studio", "E-Sheet Builder"], ["#samples", "Sample formats"], ["#features", "Features"], ["#help", "Help"]].map(([h, l]) => <a key={h} href={h} onClick={() => setMobileMenu(false)}>{l}</a>)}
@@ -230,7 +250,7 @@ export default function Page() {
       </div>
       <div className="hero-art" aria-hidden="true"><div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-glow" />
         <div className="floating-chip chip-top"><span className="mini-check"><Icon name="check" size={12} /></span> Print-ready PDF</div>
-        <div className="paper-stack"><div className="paper-back" /><div className="paper-front"><div className="paper-brand"><span>U</span> UNISOFT <small>BISE LAHORE</small></div><div className="paper-rule" /><div className="paper-title">PRACTICE<br />E-SHEET</div><div className="paper-meta"><span>CLASS 10</span><span>2026—27</span></div><div className="paper-rows">{Array.from({ length: 6 }, (_, i) => <i key={i}><b>{i + 1}</b><span /><span /><span /></i>)}</div><div className="paper-footer">{SITE}</div></div></div>
+        <div className="paper-stack"><div className="paper-back" /><div className="paper-front"><div className="paper-brand"><Image src={logo} alt="logo" className="logo_2" /> UNISOFT <small>BISE LAHORE</small></div><div className="paper-rule" /><div className="paper-title">PRACTICE<br />E-SHEET</div><div className="paper-meta"><span>CLASS 10</span><span>2026—27</span></div><div className="paper-rows">{Array.from({ length: 6 }, (_, i) => <i key={i}><b>{i + 1}</b><span /><span /><span /></i>)}</div><div className="paper-footer">{SITE}</div></div></div>
         <div className="floating-chip chip-bottom"><span className="chip-spark"><Icon name="spark" size={13} /></span> 26 &amp; 34 sheet formats</div><div className="art-dot-grid" /></div>
     </header>
 
@@ -243,8 +263,8 @@ export default function Page() {
         </div>
         <div className="format-row" data-rv><div><b>Select sheet format</b><small>26 = Science style · 34 = Mathematics style</small></div><div className="format-options">{["26", "34"].map((n) => <button type="button" key={n} className={config.format === n ? "selected" : ""} onClick={() => chooseFormat(n)}><span className="format-check"><Icon name="check" size={12} /></span><b>{n} Sheets</b><small>{n === "26" ? "Standard practice layout" : "Extended practice layout"}</small></button>)}</div></div>
 
-        <div data-rv><MarksTemplateLibrary marks={config.marksCategory || 25} patternId={config.patternId} tpl={config.tpl} onPick={applyPattern} /></div>
-        {config.tpl && <TemplateCustomizer tpl={config.tpl} onChange={(tpl) => update({ tpl, mcq: tpl.mcq.count, shortPages: tpl.short.pages })} onReset={() => applyPattern(config.marksCategory, config.patternId)} />}
+        <div data-rv><MarksTemplateLibrary marks={config.marksCategory || 25} patternId={config.patternId} tpl={config.tpl ? normalizeTpl(config.tpl) : null} onPick={applyPattern} /></div>
+        {config.tpl && <TemplateCustomizer tpl={normalizeTpl(config.tpl)} onChange={(tpl) => update({ tpl, mcq: tpl.mcq.count, shortPages: tpl.shorts.reduce((s, q) => s + (+q.pages || 0), 0), rough: tpl.rough ?? config.rough })} onReset={() => applyPattern(config.marksCategory, config.patternId)} />}
 
         <div className="builder-shortcuts" data-rv><div className="shortcut-heading"><span className="shortcut-kicker">QUICK NAVIGATION</span><b>Where would you like to go?</b></div>
           <div className="shortcut-list">{[["identity", "Exam details"], ["people", "Student & institute"], ["layout", "Sheet structure"], ["design", "Branding"]].map(([id, l], i) => <button type="button" key={id} className={activeSection === id ? "current" : ""} onClick={() => jump(id)}><span>0{i + 1}</span>{l}<b>↗</b></button>)}
@@ -280,12 +300,12 @@ export default function Page() {
               {config.tpl && <div className="inline-info"><Icon name="sliders" size={16} /><span><b>Structure comes from the question pattern</b><small>Edit MCQs, parts, marks and pages in the Question Pattern panel above.</small></span></div>}
               <div className="field-grid two-col">
                 {!config.tpl && <>
-                <NumberField label="MCQ questions" value={config.mcq} min={4} max={32} onChange={(v) => update({ mcq: v })} />
-                <NumberField label="Short-answer pages" value={config.shortPages} min={1} max={20} onChange={(v) => update({ shortPages: v })} />
-                <Field label="Parts per short question"><div className="segmented">{[8, 9].map((v) => <button key={v} type="button" className={config.shortOpts === v ? "on" : ""} onClick={() => update({ shortOpts: v })}>{v} parts</button>)}</div></Field>
-                <NumberField label="Long question sets" value={config.longSets} min={1} max={10} onChange={(v) => update({ longSets: v })} />
-                <NumberField label="Pages per long set" value={config.longPer} min={1} max={6} onChange={(v) => update({ longPer: v })} />
-                <Field label="Long question choices"><div className="segmented"><button type="button" className={config.longOpts === 3 ? "on" : ""} onClick={() => update({ longOpts: 3 })}>5 – 7</button><button type="button" className={config.longOpts === 5 ? "on" : ""} onClick={() => update({ longOpts: 5 })}>5 – 9 + A/B</button></div></Field>
+                  <NumberField label="MCQ questions" value={config.mcq} min={4} max={32} onChange={(v) => update({ mcq: v })} />
+                  <NumberField label="Short-answer pages" value={config.shortPages} min={1} max={20} onChange={(v) => update({ shortPages: v })} />
+                  <Field label="Parts per short question"><div className="segmented">{[8, 9].map((v) => <button key={v} type="button" className={config.shortOpts === v ? "on" : ""} onClick={() => update({ shortOpts: v })}>{v} parts</button>)}</div></Field>
+                  <NumberField label="Long question sets" value={config.longSets} min={1} max={10} onChange={(v) => update({ longSets: v })} />
+                  <NumberField label="Pages per long set" value={config.longPer} min={1} max={6} onChange={(v) => update({ longPer: v })} />
+                  <Field label="Long question choices"><div className="segmented"><button type="button" className={config.longOpts === 3 ? "on" : ""} onClick={() => update({ longOpts: 3 })}>5 – 7</button><button type="button" className={config.longOpts === 5 ? "on" : ""} onClick={() => update({ longOpts: 5 })}>5 – 9 + A/B</button></div></Field>
                 </>}
                 <NumberField label="Rough-work pages" value={config.rough} min={0} max={6} onChange={(v) => update({ rough: v })} />
               </div>
@@ -298,7 +318,7 @@ export default function Page() {
             </Section>
             <div className="saved-area" id="saved-templates"><div className="saved-heading"><span><b>Saved templates</b><small>Keep your preferred configurations</small></span><span className="saved-count">{saved.length}</span></div>
               <div className="save-template"><input value={templateName} onChange={(e) => setTemplateName(e.target.value)} placeholder="Name this template" /><button type="button" disabled={!templateName.trim()} onClick={saveTemplate}>Save</button></div>
-              {saved.length ? saved.map((it) => <div className="saved-item" key={it.id}><button type="button" onClick={() => { setConfig({ ...DEFAULTS, ...it.config }); setNotice(`${it.name} loaded`); }}><b>{it.name}</b><small>{it.config.subject} · {countPages(it.config)} pages</small></button><button type="button" aria-label={`Delete ${it.name}`} onClick={() => persist(saved.filter((x) => x.id !== it.id))}>×</button></div>) : <p className="empty-saved">Your saved templates will appear here.</p>}
+              {saved.length ? saved.map((it) => <div className="saved-item" key={it.id}><button type="button" onClick={() => { setConfig({ ...DEFAULTS, ...it.config, tpl: it.config.tpl ? normalizeTpl(it.config.tpl) : null }); setNotice(`${it.name} loaded`); }}><b>{it.name}</b><small>{it.config.subject} · {countPages(it.config)} pages</small></button><button type="button" aria-label={`Delete ${it.name}`} onClick={() => persist(saved.filter((x) => x.id !== it.id))}>×</button></div>) : <p className="empty-saved">Your saved templates will appear here.</p>}
               <button className="reset-button" type="button" onClick={() => { setConfig(DEFAULTS); setNotice("Settings restored"); }}>Reset all settings</button></div>
           </aside>
 
@@ -330,7 +350,7 @@ export default function Page() {
       <button type="button" className="quick-print" disabled={!!progress} onClick={() => generate("print")}><Icon name="printer" size={17} /><span>Print</span></button>
       <button type="button" className="quick-download" disabled={!!progress} onClick={() => generate("download")}><Icon name="download" size={17} /><span>{progress ? `Generating ${Math.round(progress * 100)}%` : "Download PDF"}</span></button>
     </div>
-    <footer className="site-footer"><a className="brand footer-brand" href="#top"><span className="brand-mark">U</span><span><b>UniSoft</b><small>E-Sheet Studio</small></span></a><p>Practical education tools, thoughtfully built by UniSoft.</p><div><a href="https://unisoftpvt.com" target="_blank" rel="noreferrer">unisoftpvt.com</a><span>© {new Date().getFullYear()} UniSoft. All rights reserved.</span></div></footer>
+    <footer className="site-footer"><a className="brand footer-brand" href="#top"><span className="brand-mark"><Image src={logo} alt="logo" className="logo" /></span><span><b>E-Sheet Studio</b><small>By UniSoft Pvt.Ltd</small></span></a><p>Practical education tools, thoughtfully built by UniSoft.</p><div><a href="https://unisoftpvt.com" target="_blank" rel="noreferrer">unisoftpvt.com</a><span>© {new Date().getFullYear()} UniSoft. All rights reserved.</span></div></footer>
 
     {progress > 0 && <div className="gen-overlay" role="status" aria-live="polite"><div className="gen-card">
       <svg viewBox="0 0 80 80" className="gen-ring"><circle cx="40" cy="40" r="34" /><circle cx="40" cy="40" r="34" style={{ strokeDashoffset: 213.6 * (1 - progress) }} /></svg>
