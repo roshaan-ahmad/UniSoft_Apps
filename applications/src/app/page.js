@@ -1,16 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Manrope, Sora } from "next/font/google";
 import s from "./page.module.css";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const body = Manrope({ subsets: ["latin"] });
+const display = Sora({ subsets: ["latin"], variable: "--display" });
 const SITE = "https://unisoftpvt.com";
 const CONTACT = `${SITE}/contact`;
-const DEMO_URL = ""; // add your demo link to show "Watch demo"
-const SOCIALS = [["LinkedIn", ""], ["YouTube", ""], ["GitHub", ""], ["Instagram", ""]]; // add URLs
+const FULL_VIDEO = "/unisoft-promo.mp4";
+const SOCIALS = [
+  ["LinkedIn", "https://www.linkedin.com/in/roshaan-ahmad-35056b41b/"],
+  ["Facebook", "https://www.facebook.com/profile.php?id=61568003026936"],
+  ["Instagram", "https://www.instagram.com/unisoftpvt"],
+  ["GitHub", "https://github.com/unisoftpvt"],
+];
 
 const Arrow = () => (
   <svg className={s.arrow} viewBox="0 0 24 24" aria-hidden="true">
@@ -22,32 +28,52 @@ function Brand() {
   return (
     <Link href="/" className={s.brand} aria-label="UniSoft home">
       <Image src="/newLogo.jpeg" alt="" width={44} height={44} className={s.logo} priority />
-      <span><strong>UniSoft</strong><small>Beyond Technology</small></span>
+      <span><strong>Apps</strong><small>By UniSoft Pvt. Ltd.</small></span>
     </Link>
   );
 }
 
 function Laptop() {
-  const line = "M0 92C20 80 25 55 45 68S75 40 95 55s30-30 52-12 35-48 58-28 25 2 35-8";
+  const video = useRef(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      video.current?.play().catch(() => {});
+    }
+  }, []);
+
+  const toggle = () => {
+    const v = video.current;
+    if (v.paused) v.play().catch(() => {});
+    else v.pause();
+  };
+
   return (
-    <div className={s.stage} aria-hidden="true">
-      <div className={s.ring}><i /></div>
+    <div className={s.stage}>
+      <div className={s.ring} aria-hidden="true"><i /></div>
       <div className={s.laptop}>
         <div className={s.screen}>
-          <aside><b>U</b><i /><i /><i /><i /></aside>
-          <div>
-            <span className={s.growth}>↗ +128%</span>
-            <svg viewBox="0 0 240 110" preserveAspectRatio="none">
-              <path className={s.area} d={`${line}V110H0Z`} />
-              <path className={s.line} d={line} pathLength="1" />
-            </svg>
-          </div>
+          <video
+            ref={video}
+            src="/unisoft-highlights.mp4"
+            poster="/unisoft-poster.jpg"
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-label="UniSoft highlights: what we build for businesses"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+          />
+          <button type="button" className={s.play} onClick={toggle} aria-label={playing ? "Pause highlights" : "Play highlights"}>
+            {playing ? "❚❚" : "▶"}
+          </button>
         </div>
         <div className={s.base} />
       </div>
-      <span className={`${s.tile} ${s.code}`}>&lt;/&gt;</span>
-      <span className={`${s.tile} ${s.bars}`}><i /><i /><i /></span>
-      <span className={`${s.tile} ${s.layers}`}><i /><i /></span>
+      <span className={s.logoTile}><Image src="/newLogo.jpeg" alt="UniSoft logo" width={58} height={58} /></span>
+      <span className={s.growth}><b>100+</b> projects delivered</span>
     </div>
   );
 }
@@ -108,7 +134,7 @@ export default function AppsPage() {
   const [dark, setDark] = useState(false);
 
   return (
-    <main className={`${font.className} ${s.page}`} data-theme={dark ? "dark" : "light"}>
+    <main className={`${body.className} ${display.variable} ${s.page}`} data-theme={dark ? "dark" : "light"}>
       <header className={s.header}>
         <div className={`${s.wrap} ${s.bar}`}>
           <Brand />
@@ -126,24 +152,25 @@ export default function AppsPage() {
 
       <section className={`${s.wrap} ${s.hero}`}>
         <div className={s.copy}>
-          <h1>Smart Digital Tools for a <em>Smarter Tomorrow</em></h1>
-          <p>Powerful, easy-to-use applications designed to save time, boost productivity and grow your business.</p>
+          <h1>Beyond Technology <em>into Possibilities</em></h1>
+          <p>Trusted by 30+ clients, with 100+ projects delivered. We design, build and support software your business can rely on.</p>
           <div className={s.actions}>
             <a href="#applications" className={s.button}>Explore Our Apps <Arrow /></a>
-            {DEMO_URL && <a href={DEMO_URL} className={s.soft}>▶ Watch demo</a>}
+            <a href={FULL_VIDEO} target="_blank" rel="noreferrer" className={s.soft}>▶ Watch full video</a>
+            <a href={FULL_VIDEO} download="UniSoft-Promo.mp4" className={s.download}>↓ Download video (24 MB)</a>
           </div>
         </div>
         <Laptop />
       </section>
 
       <section className={`${s.wrap} ${s.apps}`} id="applications">
-        <h2>Built to make <em>things</em> happen.</h2>
-        <p className={s.lead}>Innovative solutions for education, business and beyond.</p>
+        <h2>Ideas, built into apps.</h2>
+        <p className={s.lead}>Start with E-Sheet Generator. More tools are on the way.</p>
         <div className={s.grid}>{APPS.map((app, i) => <Card key={i} app={app} />)}</div>
       </section>
 
       <section className={`${s.wrap} ${s.cta}`} id="about">
-        <h2>Ready to build something amazing?</h2>
+        <h2>What could we build for you?</h2>
         <p>Get in touch with us for custom solutions and tailored applications.</p>
         <a href={CONTACT} className={s.button}>Contact Us <Arrow /></a>
         <svg className={s.plane} viewBox="0 0 220 140" aria-hidden="true">
@@ -156,14 +183,14 @@ export default function AppsPage() {
         <div className={`${s.wrap} ${s.columns}`}>
           <div>
             <Brand />
-            <p>Turning ideas into powerful digital solutions.</p>
+            <p>Beyond technology into possibilities.</p>
             <div className={s.socials}>
               {SOCIALS.filter(([, url]) => url).map(([n, url]) => <a key={n} href={url}>{n}</a>)}
             </div>
           </div>
           <div><strong>Explore</strong><a href="#applications">Applications</a><a href="#about">About Us</a><a href={CONTACT}>Contact</a></div>
-          <div><strong>UniSoft</strong><a href={SITE}>Our Products</a><a href={SITE}>Our Services</a><a href={SITE}>Our Team</a></div>
-          <div><strong>The Future is Practical.</strong><a href="#applications">Explore the ecosystem <Arrow /></a></div>
+          <div><strong>UniSoft</strong><a href={`${SITE}/portfolio`}>Our Portfolio</a><a href={`${SITE}/services`}>Our Services</a><a href={`${SITE}/teams`}>Our Team</a></div>
+          <div><strong>Beyond Technology.</strong><a href="#applications">Explore the ecosystem <Arrow /></a></div>
         </div>
         <div className={`${s.wrap} ${s.legal}`}>
           <span>© {new Date().getFullYear()} UniSoft Pvt. Ltd. All rights reserved.</span>
