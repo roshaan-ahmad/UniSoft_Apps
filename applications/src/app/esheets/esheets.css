@@ -199,7 +199,7 @@ textarea:focus-visible {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.17em;
-  color: #aab8d8;
+  color: #909dbe;
 }
 .eyebrow > span {
   width: 20px;
@@ -253,7 +253,7 @@ textarea:focus-visible {
   gap: 14px;
   background: linear-gradient(110deg, #3157e8, #654de2);
   color: #fff;
-  font-size: 12px;
+  font-size: 20px;
   font-weight: 700;
   box-shadow: 0 10px 24px rgba(49, 87, 232, 0.2);
   transition:
@@ -265,7 +265,7 @@ textarea:focus-visible {
   box-shadow: 0 15px 30px rgba(49, 87, 232, 0.26);
 }
 .text-link {
-  font-size: 12px;
+  font-size: 16px;
   color: #5b6880;
   font-weight: 700;
 }
@@ -283,7 +283,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: 15px;
   color: #65728a;
   font-weight: 600;
 }
@@ -1861,7 +1861,7 @@ textarea:focus-visible {
   width: 31px;
   height: 31px;
   font-size: 17px;
-}
+} 
 .logo{
   display: block;
   position: relative;
@@ -2262,10 +2262,10 @@ html {
   padding: 14px 16px;
 }
 .mode-switch > button b {
-  font-size: 12px;
+  font-size: 20px;
 }
 .mode-switch > button small {
-  font-size: 10px;
+  font-size: 14px;
 }
 .format-options button {
   min-height: 66px;

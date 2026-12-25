@@ -10,7 +10,7 @@ const body = Manrope({ subsets: ["latin"] });
 const display = Sora({ subsets: ["latin"], variable: "--display" });
 const SITE = "https://unisoftpvt.com";
 const CONTACT = `${SITE}/contact`;
-const FULL_VIDEO = "/unisoft-promo.mp4";
+const FULL_VIDEO = "/unisoft-highlights.mp4";
 const SOCIALS = [
   ["LinkedIn", "https://www.linkedin.com/in/roshaan-ahmad-35056b41b/"],
   ["Facebook", "https://www.facebook.com/profile.php?id=61568003026936"],
@@ -157,7 +157,7 @@ export default function AppsPage() {
           <div className={s.actions}>
             <a href="#applications" className={s.button}>Explore Our Apps <Arrow /></a>
             <a href={FULL_VIDEO} target="_blank" rel="noreferrer" className={s.soft}>▶ Watch full video</a>
-            <a href={FULL_VIDEO} download="UniSoft-Promo.mp4" className={s.download}>↓ Download video (24 MB)</a>
+            <a href={FULL_VIDEO} download="unisoft-highlights.mp4" className={s.download}>↓ Download video (24 MB)</a>
           </div>
         </div>
         <Laptop />
