@@ -567,7 +567,7 @@ textarea:focus-visible {
   gap: 4px;
 }
 .mode-switch b {
-  font-size: 11px;
+  font-size: 12px;
 }
 .mode-switch small {
   font-size: 9px;
@@ -604,11 +604,18 @@ textarea:focus-visible {
   gap: 4px;
 }
 .format-row > div:first-child b {
-  font-size: 12px;
+  font-size: 19px;
 }
 .format-row > div:first-child small {
-  font-size: 10px;
+  font-size: 13px;
   color: #8791a4;
+}
+#noOfSheets{
+  font-size: 17px;
+}
+#sheetLayout{
+  font-size: 12px;
+  color: #8994a8;
 }
 .format-options {
   display: flex;
@@ -647,10 +654,10 @@ textarea:focus-visible {
   color: #fff;
 }
 .format-options b {
-  font-size: 11px;
+  font-size: 17px;
 }
 .format-options small {
-  font-size: 9px;
+  font-size: 12px;
   color: #8994a8;
 }
 .builder-grid {
@@ -2262,10 +2269,10 @@ html {
   padding: 14px 16px;
 }
 .mode-switch > button b {
-  font-size: 20px;
+  font-size: 17px;
 }
 .mode-switch > button small {
-  font-size: 14px;
+  font-size: 13px;
 }
 .format-options button {
   min-height: 66px;
@@ -2294,13 +2301,13 @@ html {
   gap: 12px;
 }
 .shortcut-kicker {
-  font-size: 9px;
+  font-size: 17px;
   font-weight: 900;
   letter-spacing: 0.13em;
-  color: #62739a;
+  color: #172747;
 }
 .shortcut-heading > b {
-  font-size: 11px;
+  font-size: 14px;
   color: #172747;
 }
 .shortcut-list {
@@ -2320,7 +2327,7 @@ html {
   background: #fff;
   color: #34435f;
   text-align: left;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 750;
   transition: 0.18s;
 }
