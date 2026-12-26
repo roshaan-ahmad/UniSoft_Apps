@@ -2,6 +2,7 @@
 import { jsPDF } from "jspdf";
 import { LOGO_DATA_URI, FOOTER_TEXT } from "./brand";
 import { roman, qTag, normalizeTpl } from "./question-patterns";
+import { comboPlan, comboQuestions } from "./combinations";
 
 export const SITE = "apps.unisoftpvt.com";
 const NAVY = [14, 42, 82];
@@ -43,20 +44,22 @@ export async function buildPdf(cfg, students, onProgress) {
   pdf.setProperties({ title: `${cfg.school} - ${cfg.subject} Practice E-Sheet`, author: cfg.school, subject: SITE });
   const A = rgb(cfg.color), code = `000${cfg.paperCode}`;
   const tpl = cfg.tpl ? normalizeTpl(cfg.tpl) : null; // configurable template object (predefined patterns); null = legacy 26/34 layouts. Normalized defensively in case an older tpl shape was persisted.
-  const duplex = !!cfg.duplex, nShort = +cfg.shortPages, nSets = +cfg.longSets, nPer = +cfg.longPer;
+  const combo = cfg.combo || null;
+  const duplex = !combo && !!cfg.duplex, nShort = +cfg.shortPages, nSets = +cfg.longSets, nPer = +cfg.longPer;
 
-  const plan = [{ t: "cover" }];
+  const plan = combo ? [...(cfg.comboCover ? [{ t: "cover" }] : []), ...comboPlan(combo)] : [{ t: "cover" }];
   if (duplex) plan.push({ t: "blank" });
-  plan.push({ t: "mcq" }); if (duplex) plan.push({ t: "blank" });
-  if (tpl) {
+  if (!combo) plan.push({ t: "mcq" }); if (duplex) plan.push({ t: "blank" });
+  if (combo) {} else if (tpl) {
     (tpl.shorts || []).forEach((s, si) => { for (let i = 0; i < Math.max(1, +s.pages || 1); i++) plan.push({ t: "tsec", kind: "short", si, i }); });
     (tpl.longs || []).forEach((s, si) => { for (let i = 0; i < Math.max(1, +s.pages || 1); i++) plan.push({ t: "tsec", kind: "long", si, i }); });
   } else {
     for (let i = 0; i < nShort; i++) plan.push({ t: "short", i });
     for (let s = 0; s < nSets; s++) for (let k = 1; k <= nPer; k++) plan.push({ t: "long", k, first: s === 0 && k === 1 });
   }
-  for (let i = 0; i < +cfg.rough; i++) plan.push({ t: "rough" });
+  for (let i = 0; i < (combo ? 0 : +cfg.rough); i++) plan.push({ t: "rough" });
   const N = plan.length, total = N * students.length;
+  let student = {};
 
   /* drawing helpers (all content helpers honour `dx`, the duplex offset) */
   let dx = 0;
@@ -110,6 +113,7 @@ export async function buildPdf(cfg, students, onProgress) {
     t(cfg.school.toUpperCase(), 28, 12, {}, 12, "bold");
     t([cfg.teacher, cfg.phone && "Ph: " + cfg.phone, `${cfg.subject} - ${cfg.exam}`].filter(Boolean).join(" | "), 28, 16.2, {}, 6.4, "normal", 95);
     pdf.setFillColor(235); pdf.rect(174, 8, 22, 5, "F"); t(`Page ${p} of ${N}`, 185, 11.6, { align: "center" }, 6.8, "bold");
+    if (combo) t(`Class ${cfg.className}   Name: ${student.studentName || "________________"}   Roll No: ${student.rollNumber || "________"}`, 196, 18.8, { align: "right" }, 7, "bold", 30);
     ln(14, 20, 198, 20, 40, 0.3);
     pdf.setLineDash([0.5, 1.6], 0); ln(12, 16, 12, 292, 40, 0.3); ln(199.2, 16, 199.2, 292, 40, 0.3); pdf.setLineDash([], 0);
     const w = (pdf.setFont("helvetica", "bold"), pdf.setFontSize(9), pdf.getTextWidth(SITE));
@@ -197,7 +201,7 @@ export async function buildPdf(cfg, students, onProgress) {
   };
 
   /* ───── MCQ + AWARD SHEET ───── */
-  const mcq = (p) => {
+  const mcq = (p, part) => {
     folio(p);
     rc(25.8, 36.5, 106.6, 84, 20, 0.35); t("INSTRUCTIONS", 79, 41.8, { align: "center" }, 11.5, "bold");
     let y = 46.6; const dot = (yy) => { pdf.setFillColor(30); pdf.circle(28.6 + dx, yy - 0.9, 0.6, "F"); };
@@ -226,25 +230,28 @@ export async function buildPdf(cfg, students, onProgress) {
     rc(24.7, 129, 168.9, 10.7, 20, 0.35);
     const nh = urduImg([UR.mcq], { w: 150, pt: 6.8, align: "center" }); pdf.addImage(nh.url, "PNG", 34 + dx, 131.2 - nh.h / 2 + 0.6, nh.w, nh.h, nh.alias, "FAST");
     { const msg = tpl?.mcq?.instruction || "PLEASE CAREFULLY READ THE QUESTIONS FROM YOUR PAPER AND FILL THE CIRCLES AGAINST EACH"; let fs = 7; pdf.setFont("helvetica", "bold"); while (fs > 4.5) { pdf.setFontSize(fs); if (pdf.getTextWidth(msg) <= 160) break; fs -= 0.25; } t(msg, 109, 137.6, { align: "center" }, fs, "bold"); }
-    const count = tpl ? Math.min(32, Math.max(1, +tpl.mcq.count || 1)) : Math.min(32, Math.max(4, +cfg.mcq || 24));
-    const cols = tpl ? Math.min(4, Math.ceil(count / 6)) : 4, rowsN = Math.ceil(count / cols), sh = (rowsN - 6) * 6.7, cpitch = 166 / cols, cox = (cpitch - 41.5) / 2;
+    const from = part?.from || 0;
+    const count = part ? part.count : tpl ? Math.min(32, Math.max(1, +tpl.mcq.count || 1)) : Math.min(32, Math.max(4, +cfg.mcq || 24));
+    const cols = tpl || part ? Math.min(4, Math.ceil(count / 6)) : 4, rowsN = Math.ceil(count / cols), sh = (rowsN - 6) * 6.7, cpitch = 166 / cols, cox = (cpitch - 41.5) / 2;
     bracket(24.7, 141, 193.6, 191 + sh);
     for (let c = 0; c < cols; c++) {
       const x = 37 + cox + c * cpitch; pdf.setFillColor(12); pdf.rect(x + dx, 143, 27.6, 5.2, "F"); ln(x, 143, x, 149 + rowsN * 6.7, 20, 0.5);
       ["A", "B", "C", "D"].forEach((l, i) => t(l, x + 4 + i * 6.8, 147.1, { align: "center" }, 8.5, "bold", 255));
       for (let r = 0; r < rowsN; r++) {
         const n = c * rowsN + r + 1; if (n > count) break; const yy = 153 + r * 6.7;
-        t(`${n}.`, x - 3, yy + 1.2, { align: "right" }, 8.2, "bold"); ["A", "B", "C", "D"].forEach((l, i) => bub(x + 4 + i * 6.8, yy, 2.2, l));
+        t(`${n + from}.`, x - 3, yy + 1.2, { align: "right" }, 8.2, "bold"); ["A", "B", "C", "D"].forEach((l, i) => bub(x + 4 + i * 6.8, yy, 2.2, l));
       }
     }
+    if (part && part.i > 0) return; // one award sheet per paper
     // award sheet
     const ay = 195 + sh; t("AWARD SHEET", 31.5, ay, {}, 12.5, "bold"); t("(FOR OFFICIAL USE IN MARKING CENTRE)", 78, ay, {}, 6.2, "bold");
     ur(["(صرف ممتحن پُر کرے)"], 150, ay - 5.4, { w: 43, pt: 7 });
     bracket(24.7, ay + 3.8, 193.6, 273); const pitch = (47.7 - sh) / 9;
-    const heads = tpl ? ["MCQs", ...tpl.shorts.map((s) => qTag(s.label)), ...tpl.longs.map((s) => qTag(s.label)), "TOTAL"] : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
+    const cq = combo ? comboQuestions(combo) : null;
+    const heads = combo ? ["MCQs", ...(cq.short ? [`Q.${cq.short}`] : []), ...cq.longs.map((n) => `Q.${n}`), "TOTAL"] : tpl ? ["MCQs", ...tpl.shorts.map((s) => qTag(s.label)), ...tpl.longs.map((s) => qTag(s.label)), "TOTAL"] : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
     heads.forEach((h, i) => {
       const isTot = i === heads.length - 1;
-      const x = tpl ? 30.4 + i * ((172.2 - 30.4) / (heads.length - 1)) : 30.4 + i * 15.75, w = isTot ? 18.7 : tpl ? 24 : 10, d = isTot ? 3 : 2, top = ay + 6;
+      const x = tpl || combo ? 30.4 + i * ((172.2 - 30.4) / (heads.length - 1)) : 30.4 + i * 15.75, w = isTot ? 18.7 : combo ? Math.min(24, (172.2 - 30.4) / (heads.length - 1) - 1.5) : tpl ? 24 : 10, d = isTot ? 3 : 2, top = ay + 6;
       rc(x, top, w, 9, 20, 0.35); ln(x, top + 4.6, x + w, top + 4.6, 20, 0.3);
       t(h, x + w / 2, top + 3.4, { align: "center" }, 6.4, "bold"); t("Marks", x + w / 2, top + 8, { align: "center" }, 6.4, "bold");
       entry(x, top + 9, d, w / d, 7); grid(x + w / d / 2, top + 19, d, 10, w / d, pitch, Math.min(1.8, pitch * 0.36));
@@ -320,9 +327,29 @@ export async function buildPdf(cfg, students, onProgress) {
     rc(15.5, 40, 168.5, 242, 110, 0.5); pdf.setFillColor(255); pdf.rect(19 + dx, 38, 30, 4, "F"); t("ROUGH WORK", 20.5, 41.5, {}, 11, "bold");
   };
 
+  /* ───── test-combination pages ───── */
+  const ruled = (from, to, gap) => { for (let y = from; y < to; y += gap) ln(24.7, y, 193.2, y, 150, 0.2); };
+  const comboShort = (it) => {
+    t("Short Questions", 109, 35.2, { align: "center" }, 11, "bold");
+    rc(24.7, 37.7, 168.5, 245, 110, 0.2);
+    for (let j = 0; j < it.count; j++) {
+      const y0 = 37.7 + j * 122.5;
+      if (j) ln(24.7, y0, 193.2, y0, 40, 0.5);
+      t(`Q. No. ${it.q}  (${roman(it.from + j + 1)})`, 27, y0 + 6.4, {}, 11, "bold");
+      ruled(y0 + 11, y0 + 121, 10);
+    }
+  };
+  const comboLong = (it) => {
+    t("Long Question", 109, 35.2, { align: "center" }, 11, "bold");
+    rc(24.7, 37.7, 168.5, 245, 110, 0.2);
+    t(`Q. No. ${it.q}  (Page ${it.k} of 2)`, 27, 44.1, {}, 11, "bold");
+    ruled(50, 281, 10);
+  };
+
   /* ───── render ───── */
   let done = 0;
   for (const st of students) {
+    student = st;
     for (let i = 0; i < plan.length; i++) {
       const p = i + 1, it = plan[i]; if (done) pdf.addPage("a4", "p");
       if (it.t === "cover") { cover(st, p); }
@@ -330,6 +357,8 @@ export async function buildPdf(cfg, students, onProgress) {
         chrome(p); dx = duplex && p % 2 === 0 ? -7.3 : 0;
         if (it.t === "blank") { dx = 0; blank(p); }
         else if (it.t === "mcq") { dx = duplex && p % 2 === 0 ? -7.3 : 0; mcq(p); }
+        else if (it.t === "cmcq") { mcq(p, it); }
+        else if (it.t === "cshort" || it.t === "clong") { folio(p); note(); (it.t === "cshort" ? comboShort : comboLong)(it); }
         else if (it.t === "tsec") { folio(p); tplNote(it.kind, it.si); note(); tplSec(it.kind, it.si, it.i); }
         else { folio(p); note(); if (it.t === "short") short(it.i); else if (it.t === "long") long(it.k, it.first); else rough(); }
       }

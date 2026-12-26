@@ -72,7 +72,7 @@ textarea:focus-visible {
   gap: 9px;
   background: var(--navy);
   color: #d8e0f1;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.025em;
 }
 .announcement-dot {
@@ -131,7 +131,7 @@ textarea:focus-visible {
   color: var(--navy);
 }
 .brand small {
-  font-size: 10px;
+  font-size: 13px;
   color: #8791a4;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -143,7 +143,7 @@ textarea:focus-visible {
   gap: 30px;
 }
 .nav-links > a:not(.nav-cta) {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: #566178;
   transition: color 0.2s;
@@ -160,7 +160,7 @@ textarea:focus-visible {
   gap: 9px;
   background: var(--navy);
   color: #fff;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   transition: 0.2s;
 }
@@ -196,7 +196,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.17em;
   color: #909dbe;
@@ -445,7 +445,7 @@ textarea:focus-visible {
   border-radius: 10px;
   background: #fff;
   box-shadow: 0 10px 28px rgba(24, 42, 84, 0.1);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   color: #47546e;
 }
@@ -516,11 +516,11 @@ textarea:focus-visible {
   gap: 2px;
 }
 .secure-note b {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--ink);
 }
 .secure-note small {
-  font-size: 9px;
+  font-size: 12px;
   color: #8590a4;
 }
 .mode-switch {
@@ -567,10 +567,10 @@ textarea:focus-visible {
   gap: 4px;
 }
 .mode-switch b {
-  font-size: 12px;
+  font-size: 14px;
 }
 .mode-switch small {
-  font-size: 9px;
+  font-size: 12px;
   color: #8791a4;
 }
 .mode-indicator {
@@ -614,7 +614,7 @@ textarea:focus-visible {
   font-size: 17px;
 }
 #sheetLayout{
-  font-size: 12px;
+  font-size: 14px;
   color: #8994a8;
 }
 .format-options {
@@ -657,7 +657,7 @@ textarea:focus-visible {
   font-size: 17px;
 }
 .format-options small {
-  font-size: 12px;
+  font-size: 14px;
   color: #8994a8;
 }
 .builder-grid {
@@ -684,7 +684,7 @@ textarea:focus-visible {
   border-bottom: 1px solid #edf0f5;
 }
 .panel-kicker {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   color: #8793a8;
@@ -714,7 +714,7 @@ textarea:focus-visible {
   border-bottom: 1px solid #edf0f5;
 }
 .preset-strip > span {
-  font-size: 9px;
+  font-size: 12px;
   color: #8994a8;
   margin-right: 3px;
 }
@@ -723,7 +723,7 @@ textarea:focus-visible {
   background: #fff;
   border-radius: 20px;
   padding: 5px 9px;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   color: #52617b;
 }
@@ -750,10 +750,10 @@ textarea:focus-visible {
   gap: 3px;
 }
 .section-copy b {
-  font-size: 11px;
+  font-size: 13px;
 }
 .section-copy small {
-  font-size: 9px;
+  font-size: 12px;
   color: #8a95a8;
 }
 .section-plus {
@@ -799,7 +799,7 @@ textarea:focus-visible {
   margin-bottom: 11px;
 }
 .field-label {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   color: #65728a;
 }
@@ -815,7 +815,7 @@ textarea:focus-visible {
   border-radius: 8px;
   background: #fbfcfe;
   color: #25314a;
-  font-size: 10px;
+  font-size: 13px;
   outline: 0;
   transition:
     border 0.2s,
@@ -840,7 +840,7 @@ textarea:focus-visible {
   color: #a5adbb;
 }
 .field > small {
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.5;
   color: #929bad;
 }
@@ -866,7 +866,7 @@ textarea:focus-visible {
   background: #f0f3ff;
 }
 .number-control output {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--navy);
 }
@@ -884,7 +884,7 @@ textarea:focus-visible {
   border-radius: 6px;
   background: none;
   color: #66728a;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 .segmented button.on {
@@ -901,7 +901,7 @@ textarea:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 9px;
+  font-size: 12px;
   color: #53617a;
   cursor: pointer;
 }
@@ -956,11 +956,11 @@ textarea:focus-visible {
   gap: 3px;
 }
 .inline-info b {
-  font-size: 9px;
+  font-size: 12px;
   color: #304a9e;
 }
 .inline-info small {
-  font-size: 8px;
+  font-size: 12px;
   color: #7181ac;
 }
 .upload-control {
@@ -982,18 +982,18 @@ textarea:focus-visible {
   border-radius: 8px;
   background: #f7f9ff;
   color: #4058b2;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 .upload-control > small {
-  font-size: 8px;
+  font-size: 12px;
   color: #929bad;
 }
 .remove-logo {
   border: 0;
   background: none;
   color: #c04a5c;
-  font-size: 9px;
+  font-size: 12px;
 }
 .color-picker {
   display: flex;
@@ -1033,10 +1033,10 @@ textarea:focus-visible {
   gap: 3px;
 }
 .saved-heading b {
-  font-size: 11px;
+  font-size: 13px;
 }
 .saved-heading small {
-  font-size: 9px;
+  font-size: 12px;
   color: #8994a8;
 }
 .saved-count {
@@ -1047,7 +1047,7 @@ textarea:focus-visible {
   background: #eff2ff;
   color: var(--blue);
   border-radius: 7px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 .save-template {
@@ -1064,7 +1064,7 @@ textarea:focus-visible {
   border-radius: 8px;
   background: var(--navy);
   color: #fff;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 .save-template button:disabled {
@@ -1088,11 +1088,11 @@ textarea:focus-visible {
   background: none;
 }
 .saved-item b {
-  font-size: 9px;
+  font-size: 12px;
   color: #34415b;
 }
 .saved-item small {
-  font-size: 8px;
+  font-size: 12px;
   color: #8a95a8;
 }
 .saved-item > button:last-child {
@@ -1102,7 +1102,7 @@ textarea:focus-visible {
   font-size: 17px;
 }
 .empty-saved {
-  font-size: 9px;
+  font-size: 12px;
   color: #9aa4b4;
 }
 .reset-button {
@@ -1111,7 +1111,7 @@ textarea:focus-visible {
   border: 0;
   background: none;
   color: #8994a8;
-  font-size: 9px;
+  font-size: 12px;
   text-decoration: underline;
 }
 .preview-column {
@@ -1130,13 +1130,13 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.09em;
   color: #34415b;
 }
 .preview-toolbar small {
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0;
   color: #98a2b2;
   font-weight: 500;
@@ -1162,7 +1162,7 @@ textarea:focus-visible {
   border-radius: 6px;
   background: none;
   color: #77839a;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
 }
 .preview-tabs button.active {
@@ -1222,19 +1222,19 @@ textarea:focus-visible {
   min-width: 0;
 }
 .mock-header > div b {
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 210px;
 }
 .mock-header > div small {
-  font-size: 6px;
+  font-size: 12px;
   color: #8993a4;
 }
 .mock-page {
   margin-left: auto;
-  font-size: 6px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--accent);
   white-space: nowrap;
@@ -1264,7 +1264,7 @@ textarea:focus-visible {
 .mock-board {
   text-align: center;
   margin-top: 19px;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
   color: var(--accent);
@@ -1280,7 +1280,7 @@ textarea:focus-visible {
 }
 .mock-subtitle {
   text-align: center;
-  font-size: 7px;
+  font-size: 12px;
   color: #7d899d;
 }
 .mock-band {
@@ -1291,7 +1291,7 @@ textarea:focus-visible {
   padding: 7px 9px;
   background: var(--accent);
   color: #fff;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 800;
 }
 .mock-band span {
@@ -1300,7 +1300,7 @@ textarea:focus-visible {
 .mock-cover h4 {
   margin: 12px 0 10px;
   text-align: center;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.06em;
 }
 .mock-three {
@@ -1319,7 +1319,7 @@ textarea:focus-visible {
   gap: 7px;
 }
 .mock-three b {
-  font-size: 6px;
+  font-size: 12px;
   color: #6f7b90;
 }
 .mock-three strong {
@@ -1328,7 +1328,7 @@ textarea:focus-visible {
   color: var(--accent);
 }
 .mock-three small {
-  font-size: 5px;
+  font-size: 12px;
   color: #8792a5;
 }
 .mock-bubbles {
@@ -1343,7 +1343,7 @@ textarea:focus-visible {
   border-radius: 50%;
 }
 .mock-code {
-  font-size: 12px !important;
+  font-size: 14px !important;
   margin-top: 7px;
 }
 .mock-fields {
@@ -1359,11 +1359,11 @@ textarea:focus-visible {
   gap: 3px;
 }
 .mock-fields b {
-  font-size: 6px;
+  font-size: 12px;
   color: #718097;
 }
 .mock-fields span {
-  font-size: 7px;
+  font-size: 12px;
   color: #35435c;
 }
 .mock-instructions {
@@ -1372,11 +1372,11 @@ textarea:focus-visible {
   border: 1px solid #e1e5ec;
 }
 .mock-instructions b {
-  font-size: 7px;
+  font-size: 12px;
   color: var(--accent);
 }
 .mock-instructions p {
-  font-size: 6px;
+  font-size: 12px;
   line-height: 1.6;
   color: #65728a;
   margin: 5px 0 0;
@@ -1388,7 +1388,7 @@ textarea:focus-visible {
   margin: 23px 0 5px;
 }
 .mock-content > p {
-  font-size: 7px;
+  font-size: 12px;
   color: #8290a4;
   margin: 0 0 15px;
 }
@@ -1401,7 +1401,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 7px;
+  font-size: 12px;
 }
 .mock-mcq > div > b {
   width: 13px;
@@ -1414,12 +1414,12 @@ textarea:focus-visible {
   border: 1px solid #aeb8c7;
   border-radius: 50%;
   font-style: normal;
-  font-size: 6px;
+  font-size: 12px;
   color: #6f7b90;
 }
 .mock-content h4 {
   margin: 23px 0 8px;
-  font-size: 9px;
+  font-size: 12px;
 }
 .mock-award {
   display: grid;
@@ -1430,7 +1430,7 @@ textarea:focus-visible {
   padding: 7px 1px;
   border: 1px solid #cdd4df;
   text-align: center;
-  font-size: 6px;
+  font-size: 12px;
   font-weight: 700;
 }
 .mock-question {
@@ -1439,7 +1439,7 @@ textarea:focus-visible {
   border: 1px solid #dfe4eb;
 }
 .mock-question > b {
-  font-size: 8px;
+  font-size: 12px;
 }
 .mock-question > div {
   display: flex;
@@ -1453,7 +1453,7 @@ textarea:focus-visible {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 7px;
+  font-size: 12px;
 }
 .mock-question > i {
   display: block;
@@ -1468,7 +1468,7 @@ textarea:focus-visible {
   padding-top: 7px;
   border-top: 1px solid #e5e9f0;
   text-align: center;
-  font-size: 6px;
+  font-size: 12px;
   color: var(--accent);
 }
 .summary-card {
@@ -1484,7 +1484,7 @@ textarea:focus-visible {
   gap: 4px;
 }
 .summary-head > div span {
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.13em;
   color: #929db0;
@@ -1502,7 +1502,7 @@ textarea:focus-visible {
   border-radius: 20px;
   background: #eaf8f3;
   color: #16856b;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 800;
 }
 .summary-stats {
@@ -1519,7 +1519,7 @@ textarea:focus-visible {
   gap: 4px;
 }
 .summary-stats small {
-  font-size: 8px;
+  font-size: 12px;
   color: #8994a8;
 }
 .summary-stats b {
@@ -1538,7 +1538,7 @@ textarea:focus-visible {
   border-radius: 5px;
   background: #f2f4f8;
   color: #68758b;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
 }
 .export-actions {
@@ -1553,7 +1553,7 @@ textarea:focus-visible {
   justify-content: center;
   gap: 6px;
   border-radius: 8px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   transition: 0.2s;
 }
@@ -1581,7 +1581,7 @@ textarea:focus-visible {
 }
 .export-note {
   margin: 11px 0 0;
-  font-size: 8px;
+  font-size: 12px;
   color: #8c97a9;
 }
 .progress-track {
@@ -1689,7 +1689,7 @@ textarea:focus-visible {
   right: 12px;
   bottom: 10px;
   font-family: var(--display);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 800;
   color: #9ba8cb;
 }
@@ -1697,19 +1697,19 @@ textarea:focus-visible {
   padding: 14px;
 }
 .sample-info > div > span {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--blue);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 .sample-info h3 {
-  font-size: 12px;
+  font-size: 14px;
   margin: 6px 0;
   color: var(--navy);
 }
 .sample-info p {
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.6;
   color: #8590a3;
   min-height: 42px;
@@ -1726,7 +1726,7 @@ textarea:focus-visible {
   border-radius: 7px;
   background: #fff;
   color: #4057ad;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 .sample-info button:hover {
@@ -1764,12 +1764,12 @@ textarea:focus-visible {
   color: var(--blue);
 }
 .feature-card h3 {
-  font-size: 12px;
+  font-size: 14px;
   margin: 15px 0 6px;
   color: var(--navy);
 }
 .feature-card p {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.7;
   color: #8590a3;
   margin: 0;
@@ -1810,7 +1810,7 @@ textarea:focus-visible {
   color: #92a9ff;
 }
 .help-section p {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
   color: #b5c1d8;
   max-width: 390px;
@@ -1818,7 +1818,7 @@ textarea:focus-visible {
 }
 .help-section .primary-btn {
   height: 42px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .help-points {
   position: relative;
@@ -1847,11 +1847,11 @@ textarea:focus-visible {
   gap: 4px;
 }
 .help-points strong {
-  font-size: 11px;
+  font-size: 13px;
   color: #fff;
 }
 .help-points small {
-  font-size: 9px;
+  font-size: 12px;
   color: #aab8d1;
 }
 .site-footer {
@@ -1887,13 +1887,13 @@ textarea:focus-visible {
   font-size: 14px;
 }
 .site-footer > p {
-  font-size: 9px;
+  font-size: 12px;
   color: #8994a7;
 }
 .site-footer > div {
   display: flex;
   gap: 17px;
-  font-size: 9px;
+  font-size: 12px;
   color: #8994a7;
 }
 .site-footer > div a {
@@ -1913,7 +1913,7 @@ textarea:focus-visible {
   background: #152443;
   color: #fff;
   box-shadow: 0 12px 35px #13213c30;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   animation: toast-in 0.25s ease;
 }
@@ -2076,7 +2076,7 @@ textarea:focus-visible {
 }
 @media (max-width: 520px) {
   .announcement {
-    font-size: 9px;
+    font-size: 12px;
   }
   .announcement a {
     margin-left: 1px;
@@ -2088,7 +2088,7 @@ textarea:focus-visible {
     font-size: 42px;
   }
   .hero-content > p {
-    font-size: 12px;
+    font-size: 14px;
   }
   .hero-actions {
     align-items: flex-start;
@@ -2120,10 +2120,10 @@ textarea:focus-visible {
     column-gap: 5px;
   }
   .format-options b {
-    font-size: 9px;
+    font-size: 12px;
   }
   .format-options small {
-    font-size: 7px;
+    font-size: 12px;
   }
   .control-panel {
     padding: 14px;
@@ -2187,10 +2187,10 @@ textarea:focus-visible {
     padding: 10px;
   }
   .sample-info h3 {
-    font-size: 10px;
+    font-size: 13px;
   }
   .sample-info p {
-    font-size: 8px;
+    font-size: 12px;
     min-height: 52px;
   }
   .feature-grid {
@@ -2215,7 +2215,7 @@ textarea:focus-visible {
     flex-wrap: wrap;
   }
   .site-footer > div span {
-    font-size: 8px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2279,11 +2279,11 @@ html {
   padding: 12px 16px;
 }
 .format-options b {
-  font-size: 12px;
+  font-size: 14px;
   color: #111c35;
 }
 .format-options small {
-  font-size: 9px;
+  font-size: 12px;
 }
 .builder-shortcuts {
   margin: 18px 0 20px;
@@ -2347,13 +2347,13 @@ html {
   border-radius: 7px;
   background: #edf1fa;
   color: #52648a;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 900;
 }
 .shortcut-list button > b {
   margin-left: auto;
   color: #8291ad;
-  font-size: 12px;
+  font-size: 14px;
 }
 .control-panel {
   padding: 21px;
@@ -2366,7 +2366,7 @@ html {
   font-size: 18px;
 }
 .panel-kicker {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.14em;
 }
 .preset-strip {
@@ -2376,14 +2376,14 @@ html {
 }
 .preset-strip > span {
   width: 100%;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 800;
   color: #566782;
 }
 .preset-strip button {
   padding: 7px 11px;
   border-radius: 7px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .settings-section {
   scroll-margin-top: 105px;
@@ -2394,10 +2394,10 @@ html {
   padding: 13px 2px;
 }
 .section-copy b {
-  font-size: 12px;
+  font-size: 14px;
 }
 .section-copy small {
-  font-size: 10px;
+  font-size: 13px;
   margin-top: 4px;
 }
 .section-plus {
@@ -2418,7 +2418,7 @@ html {
   margin-bottom: 12px;
 }
 .field-label {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 800;
   color: #475773;
 }
@@ -2432,7 +2432,7 @@ html {
   border-radius: 8px;
   background: #fff;
   color: #172747;
-  font-size: 12px;
+  font-size: 14px;
   transition:
     border-color 0.18s,
     box-shadow 0.18s;
@@ -2451,7 +2451,7 @@ html {
   box-shadow: 0 0 0 3px #3157e817;
 }
 .field > small {
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.55;
   color: #7e8ba2;
 }
@@ -2467,14 +2467,14 @@ html {
   color: #3453c2;
 }
 .number-control output {
-  font-size: 12px;
+  font-size: 14px;
 }
 .segmented {
   min-height: 42px;
   padding: 3px;
 }
 .segmented button {
-  font-size: 10px;
+  font-size: 13px;
 }
 .toggle-list {
   padding: 10px 12px;
@@ -2484,25 +2484,25 @@ html {
   gap: 12px;
 }
 .toggle {
-  font-size: 10px;
+  font-size: 13px;
   min-height: 24px;
 }
 .upload-button {
   min-height: 40px;
   padding: 9px 13px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .saved-area {
   scroll-margin-top: 100px;
   padding-top: 18px;
 }
 .saved-heading b {
-  font-size: 12px;
+  font-size: 14px;
 }
 .saved-heading small,
 .empty-saved {
-  font-size: 10px;
+  font-size: 13px;
 }
 .save-template {
   gap: 7px;
@@ -2515,17 +2515,17 @@ html {
   min-height: 40px;
   padding: 8px 13px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .saved-item {
   min-height: 53px;
   padding: 8px 10px;
 }
 .saved-item b {
-  font-size: 10px;
+  font-size: 13px;
 }
 .saved-item small {
-  font-size: 9px;
+  font-size: 12px;
 }
 .preview-column {
   scroll-margin-top: 100px;
@@ -2543,12 +2543,12 @@ html {
   backdrop-filter: blur(10px);
 }
 .preview-toolbar > div:first-child {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.06em;
 }
 .preview-toolbar small {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0;
 }
 .preview-tabs {
@@ -2557,7 +2557,7 @@ html {
 .preview-tabs button {
   min-height: 32px;
   padding: 6px 12px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .preview-stage {
   border-radius: 13px;
@@ -2572,30 +2572,30 @@ html {
   font-size: 17px;
 }
 .summary-stats small {
-  font-size: 10px;
+  font-size: 13px;
 }
 .summary-details span {
-  font-size: 9px;
+  font-size: 12px;
   padding: 6px 9px;
 }
 .export-actions button {
   height: 44px;
-  font-size: 10px;
+  font-size: 13px;
   border-radius: 8px;
 }
 .export-note {
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .sample-info button {
   min-height: 39px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .feature-card h3 {
   font-size: 13px;
 }
 .feature-card p {
-  font-size: 11px;
+  font-size: 13px;
 }
 .quick-export-bar {
   position: fixed;
@@ -2633,11 +2633,11 @@ html {
   gap: 3px;
 }
 .quick-export-status b {
-  font-size: 11px;
+  font-size: 13px;
   color: #182746;
 }
 .quick-export-status small {
-  font-size: 9px;
+  font-size: 12px;
   color: #7c899f;
 }
 .quick-export-bar button {
@@ -2648,7 +2648,7 @@ html {
   gap: 7px;
   padding: 0 15px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 800;
   transition: 0.18s;
 }
@@ -2705,7 +2705,7 @@ html {
   }
   .shortcut-list button {
     min-height: 46px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .shortcut-heading {
     align-items: flex-start;
@@ -2726,15 +2726,15 @@ html {
     margin-right: 2px;
   }
   .quick-export-status b {
-    font-size: 9px;
+    font-size: 12px;
   }
   .quick-export-status small {
-    font-size: 8px;
+    font-size: 12px;
   }
   .quick-export-bar button {
     min-height: 42px;
     padding: 0 10px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .quick-export-bar button span {
     display: none;
@@ -2764,7 +2764,7 @@ html {
   }
   .shortcut-list button {
     padding: 7px;
-    font-size: 8px;
+    font-size: 12px;
   }
   .quick-export-bar {
     gap: 5px;
@@ -2773,7 +2773,7 @@ html {
     padding: 0 8px;
   }
   .quick-export-bar .quick-download {
-    font-size: 8px;
+    font-size: 12px;
   }
   .quick-export-status small {
     max-width: 110px;

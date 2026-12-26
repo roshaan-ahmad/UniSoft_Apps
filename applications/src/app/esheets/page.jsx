@@ -18,6 +18,7 @@ import {
   qTag,
 } from "./question-patterns";
 import TemplateCustomizer from "./TemplateCustomizer";
+import { comboPlan, comboPages } from "./combinations";
 import "./esheets.css";
 import "./premium.css";
 import logo from "../../../public/newLogo.jpeg";
@@ -100,6 +101,8 @@ const DEFAULTS = {
   marksCategory: null,
   patternId: null,
   tpl: null,
+  combo: null,
+  comboCover: false,
   board: "BISE Lahore",
   session: "2026–2027",
   className: "10",
@@ -163,6 +166,7 @@ const SAMPLE_PRESETS = [
   },
 ];
 const countPages = (c) =>
+  c.combo ? comboPages(c.combo) + (c.comboCover ? 1 : 0) :
   2 +
   (c.duplex ? 2 : 0) +
   (c.tpl ? tplBodyPages(c.tpl) : +c.shortPages + +c.longSets * +c.longPer) +
@@ -204,7 +208,8 @@ function parseStudents(c) {
     });
 }
 
-function Icon({ name, size = 18 }) {
+function Icon({ name, size: base = 18 }) {
+  const size = Math.max(16, base + 2);
   const P = {
     student: (
       <>
@@ -348,7 +353,7 @@ const Bub = ({ cols, rows, fills, delay = 0 }) => (
     })}
   </div>
 );
-function PvTop({ c, total }) {
+function PvTop({ c, total, page = 1 }) {
   return (
     <>
       <div className="pv-bar" />
@@ -366,7 +371,7 @@ function PvTop({ c, total }) {
               .join(" | ")}
           </small>
         </div>
-        <em>Page 1 of {total}</em>
+        <em>Page {page} of {total}</em>
       </div>
       <div className="pv-hr" />
     </>
@@ -455,6 +460,8 @@ function Preview({ c, tab, total }) {
   );
   const tpl = c.tpl ? normalizeTpl(c.tpl) : null,
     secTab = parseSecTab(tab);
+  const ci = c.combo && tab.startsWith("cb-") ? +tab.slice(3) : null;
+  const cp = ci === null ? null : comboPlan(c.combo)[ci];
   const heads = tpl
     ? [
         "MCQs",
@@ -552,7 +559,7 @@ function Preview({ c, tab, total }) {
           <span className="pv-watermark-logo">
             <img src={c.logo || LOGO_DATA_URI} alt="" />
           </span>
-          <PvTop c={c} total={total} />
+          <PvTop c={c} total={total} page={ci === null ? 1 : ci + 1 + (c.comboCover ? 1 : 0)} />
           <aside className="pv-site">{SITE}</aside>
           {tab === "mcq" && (
             <>
@@ -608,6 +615,39 @@ function Preview({ c, tab, total }) {
                 {heads.map((x) => (
                   <span key={x}>{x}</span>
                 ))}
+              </div>
+            </>
+          )}
+          {cp?.t === "cmcq" && (
+            <>
+              <h5 className="c">Q. No. {cp.q}: Multiple Choice Questions</h5>
+              <div className="pv-mcq">
+                {Array.from({ length: cp.count }, (_, i) => (
+                  <div key={i}>
+                    <b>{cp.from + i + 1}.</b>
+                    {["A", "B", "C", "D"].map((l) => <i key={l}>{l}</i>)}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {cp?.t === "cshort" && (
+            <>
+              <h5 className="c">Short Questions</h5>
+              {Array.from({ length: cp.count }, (_, k) => (
+                <div className="pv-q" key={k}>
+                  <p><b>Q. No. {cp.q} ({roman(cp.from + k + 1)})</b></p>
+                  {Array.from({ length: 8 }, (_, i) => <s key={i} style={{ "--i": i }} />)}
+                </div>
+              ))}
+            </>
+          )}
+          {cp?.t === "clong" && (
+            <>
+              <h5 className="c">Long Question</h5>
+              <div className="pv-q tall">
+                <p><b>Q. No. {cp.q}</b> <small>(Page {cp.k} of 2)</small></p>
+                {Array.from({ length: 18 }, (_, i) => <s key={i} style={{ "--i": i }} />)}
               </div>
             </>
           )}
@@ -679,7 +719,10 @@ export default function Page() {
   const totalPages = useMemo(() => countPages(config), [config]);
   const students = useMemo(() => parseStudents(config), [config]);
   const fullTotal = totalPages * students.length;
-  const previewTabs = [
+  const previewTabs = config.combo ? [
+    ...(config.comboCover ? [["cover", "Cover"]] : []),
+    ...comboPlan(config.combo).map((it, i) => [`cb-${i}`, `${i + 1}. ${it.t === "cmcq" ? "MCQ" : it.t === "cshort" ? "Short" : "Long"}`]),
+  ] : [
     ["cover", "Cover"],
     ["mcq", "MCQ"],
     ...(config.tpl
@@ -704,7 +747,7 @@ export default function Page() {
   ];
   const activeTab = previewTabs.some(([id]) => id === previewTab)
     ? previewTab
-    : "cover";
+    : previewTabs[0]?.[0] || "cover";
 
   useEffect(() => {
     try {
@@ -759,6 +802,7 @@ export default function Page() {
 
   const chooseFormat = (f) => {
     update({
+      combo: null,
       format: f,
       marksCategory: null,
       patternId: null,
@@ -774,6 +818,7 @@ export default function Page() {
     const c = patternCounts(pattern),
       tpl = pattern.tpl ? cloneTpl(pattern.tpl) : null; // working copy: the saved default is never mutated
     update({
+      combo: null,
       format: "custom",
       marksCategory,
       patternId,
@@ -801,6 +846,7 @@ export default function Page() {
   const applySample = (s) => {
     setConfig((o) => ({
       ...o,
+      combo: null,
       tpl: null,
       marksCategory: null,
       patternId: null,
@@ -810,6 +856,19 @@ export default function Page() {
     setNotice(`${s.name} loaded`);
     document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
   };
+  const setupClass = (p) =>
+    setConfig((o) => {
+      const next = { ...o, ...p };
+      const group = SUBJECTS[o.group]?.includes(next.subject)
+        ? o.group
+        : next.subject === "Computer Science" ? "ICS" : "Science";
+      return { ...next, group, level: +next.className <= 10 ? "Matric" : "Intermediate" };
+    });
+  const applyCombo = (combo) => {
+    update({ combo, format: "custom", tpl: null, marksCategory: null, patternId: null });
+    setNotice(`${combo.marks} marks, ${combo.no === "custom" ? "custom counts" : `No. ${combo.no}`} loaded`);
+  };
+  const clearCombo = () => update({ combo: null, format: "26", ...FORMATS["26"] });
   const jump = (id) => {
     setActiveSection(id);
     requestAnimationFrame(() =>
@@ -875,7 +934,7 @@ export default function Page() {
       const pdf = await buildPdf(config, parseStudents(config), setProgress);
       if (mode === "download")
         pdf.save(
-          `${safeName(config.school)}-${safeName(config.subject)}-${config.format}-E-Sheets.pdf`,
+          `${safeName(config.school)}-${safeName(config.subject)}-${config.combo ? `class${config.className}-${config.combo.marks}marks-no${config.combo.no}` : config.format}-E-Sheets.pdf`,
         );
       else if (win) {
         win.location.href = pdf.output("bloburl");
@@ -1126,10 +1185,12 @@ export default function Page() {
 
           <div data-rv>
             <MarksTemplateLibrary
-              marks={config.marksCategory || 25}
-              patternId={config.patternId}
-              tpl={config.tpl ? normalizeTpl(config.tpl) : null}
-              onPick={applyPattern}
+              config={config}
+              onSetup={setupClass}
+              onCombo={applyCombo}
+              onClear={clearCombo}
+              onFlp={chooseFormat}
+              onPattern={applyPattern}
             />
           </div>
           {config.tpl && (
@@ -1432,8 +1493,7 @@ export default function Page() {
                           {students.length === 1 ? "" : "s"} queued
                         </b>
                         <small>
-                          Each student gets a full {config.format}-sheet
-                          sequence.
+                          Each student gets a full {totalPages}-page set.
                         </small>
                       </span>
                     </div>
@@ -1500,6 +1560,13 @@ export default function Page() {
                 title="Page layout & structure"
                 subtitle={`${totalPages} pages per student`}
               >
+                {config.combo && (
+                  <Toggle
+                    label="Add a cover page (extra to the formula)"
+                    checked={config.comboCover}
+                    onChange={(v) => update({ comboCover: v })}
+                  />
+                )}
                 {config.tpl && (
                   <div className="inline-info">
                     <Icon name="sliders" size={16} />
@@ -1512,6 +1579,7 @@ export default function Page() {
                     </span>
                   </div>
                 )}
+                {!config.combo && (<>
                 <div className="field-grid two-col">
                   {!config.tpl && (
                     <>
@@ -1602,6 +1670,7 @@ export default function Page() {
                     onChange={(v) => update({ showStudentFields: v })}
                   />
                 </div>
+                </>)}
               </Section>
               <Section
                 id="design"
@@ -1756,7 +1825,7 @@ export default function Page() {
                   <div>
                     <small>Format</small>
                     <b>
-                      {config.marksCategory
+                      {config.combo ? `${config.combo.marks} Marks · No. ${config.combo.no}` : config.marksCategory
                         ? `${config.marksCategory} Marks`
                         : `${config.format} Sheets`}
                     </b>
@@ -1977,7 +2046,7 @@ export default function Page() {
           <span className="quick-status-dot" />
           <span>
             <b>
-              {config.marksCategory
+              {config.combo ? `${config.combo.marks} marks, combination ${config.combo.no}` : config.marksCategory
                 ? `${config.marksCategory}-Marks pattern`
                 : `${config.format}-Sheet format`}
             </b>
