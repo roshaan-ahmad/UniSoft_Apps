@@ -1,3 +1,6 @@
+html{
+  scroll-behavior: smooth;
+}
 .page { --bg:#f7f9ff; --card:#fff; --ink:#0b1638; --muted:#4d5b7c; --blue:#0b63f6; --sky:#e4edff; --line:#dce5f7;
   min-height:100vh; overflow:clip; background:var(--bg); color:var(--ink); transition:background .3s, color .3s; }
 .page[data-theme="dark"] { --bg:#0a1126; --card:#121b36; --ink:#eef3ff; --muted:#aab8d8; --sky:#1a2a52; --line:#26345c; }

@@ -25,3 +25,23 @@ export function comboPlan(c) {
   q.longs.forEach((n) => [1, 2].forEach((k) => plan.push({ t: "clong", q: n, k })));
   return plan;
 }
+
+/* Mathematics: its own table and marking scheme (MCQ 1, short 2, long 5). */
+export const MATH_SCHEME = { mcq: 1, short: 2, long: 5 };
+export const MATH_COMBINATIONS = {
+  40: rows([[10,10,2],[15,10,1],[10,5,4],[20,5,2],[30,5,0],[20,10,0],[10,15,0],[0,15,2],[0,10,4],[0,5,6]]),
+  50: rows([[10,10,4],[20,10,2],[10,5,6],[30,5,2],[40,5,0],[30,10,0],[10,20,0],[0,15,4],[0,10,6],[0,5,8]]),
+  60: rows([[10,10,6],[20,10,4],[10,5,8],[30,5,4],[50,5,0],[40,10,0],[20,20,0],[0,15,6],[0,10,8],[0,5,10]]),
+  75: rows([[5,10,10],[10,10,9],[5,5,12],[15,5,10],[65,5,0],[55,10,0],[45,15,0],[0,15,9],[0,10,11],[0,5,13]]),
+};
+export const setFor = (subject) => (subject === "Mathematics" ? "math" : "science");
+export const tableFor = (subject) => (setFor(subject) === "math" ? MATH_COMBINATIONS : COMBINATIONS);
+export const mathMarks = (c) => c.mcq * MATH_SCHEME.mcq + c.short * MATH_SCHEME.short + c.long * MATH_SCHEME.long;
+export const comboFits = (c, subject) => (c.set || "science") === setFor(subject);
+// Returns "" when the combination can be generated, otherwise the reason it can't.
+export function validateCombo(c, subject) {
+  if (!isComplete(c) || comboPages(c) === 0) return "Enter the question counts first.";
+  if (!comboFits(c, subject)) return "This combination belongs to another subject.";
+  if (setFor(subject) === "math" && mathMarks(c) !== c.marks) return `Questions total ${mathMarks(c)} marks, not ${c.marks}.`;
+  return "";
+}

@@ -18,7 +18,7 @@ import {
   qTag,
 } from "./question-patterns";
 import TemplateCustomizer from "./TemplateCustomizer";
-import { comboPlan, comboPages } from "./combinations";
+import { comboPlan, comboPages, comboFits, validateCombo } from "./combinations";
 import "./esheets.css";
 import "./premium.css";
 import logo from "../../../public/newLogo.jpeg";
@@ -35,44 +35,8 @@ const COLORS = [
   "#b18a35",
   "#c13e65",
 ];
-const SUBJECTS = {
-  Science: [
-    "English",
-    "Urdu",
-    "Mathematics",
-    "Physics",
-    "Chemistry",
-    "Biology",
-    "Islamiat",
-    "Pakistan Studies",
-  ],
-  Arts: [
-    "English",
-    "Urdu",
-    "General Mathematics",
-    "Education",
-    "Civics",
-    "Islamic Studies",
-    "Pakistan Studies",
-  ],
-  ICS: [
-    "English",
-    "Urdu",
-    "Mathematics",
-    "Physics",
-    "Computer Science",
-    "Islamiat",
-    "Pakistan Studies",
-  ],
-  "I.Com": [
-    "English",
-    "Urdu",
-    "Principles of Accounting",
-    "Principles of Economics",
-    "Principles of Commerce",
-    "Business Mathematics",
-  ],
-};
+const SCIENCE_SUBJECTS = ["Physics", "Chemistry", "Biology", "Computer Science", "Mathematics"];
+const SUBJECTS = { Science: SCIENCE_SUBJECTS, ICS: SCIENCE_SUBJECTS };
 const FORMATS = {
   26: {
     mcq: 24,
@@ -156,12 +120,12 @@ const SAMPLE_PRESETS = [
     ...FORMATS["26"],
   },
   {
-    name: "Intermediate I.Com · 34 Sheets",
+    name: "Intermediate Biology · 34 Sheets",
     format: "34",
     className: "12",
     level: "Intermediate",
-    group: "I.Com",
-    subject: "Principles of Accounting",
+    group: "Science",
+    subject: "Biology",
     ...FORMATS["34"],
   },
 ];
@@ -715,7 +679,12 @@ export default function Page() {
   const [hydrated, setHydrated] = useState(false);
   const fileRef = useRef(null),
     bulkRef = useRef(null);
-  const update = (p) => setConfig((o) => ({ ...o, ...p }));
+  // A combination never carries over between Mathematics and the other subjects.
+  const keepSetsApart = (n) =>
+    n.combo && !comboFits(n.combo, n.subject)
+      ? { ...n, combo: null, format: "26", ...FORMATS["26"] }
+      : n;
+  const update = (p) => setConfig((o) => keepSetsApart({ ...o, ...p }));
   const totalPages = useMemo(() => countPages(config), [config]);
   const students = useMemo(() => parseStudents(config), [config]);
   const fullTotal = totalPages * students.length;
@@ -749,16 +718,21 @@ export default function Page() {
     ? previewTab
     : previewTabs[0]?.[0] || "cover";
 
+  const scienceOnly = (c) => ({
+    ...c,
+    subject: SCIENCE_SUBJECTS.includes(c.subject) ? c.subject : "Physics",
+    group: SUBJECTS[c.group] ? c.group : "Science",
+  });
   useEffect(() => {
     try {
       const r = localStorage.getItem(STORAGE_KEY);
       if (r) {
         const parsed = JSON.parse(r);
-        setConfig({
+        setConfig(keepSetsApart(scienceOnly({
           ...DEFAULTS,
           ...parsed,
           tpl: parsed.tpl ? normalizeTpl(parsed.tpl) : null,
-        });
+        })));
       }
       const l = localStorage.getItem(SAVED_KEY);
       if (l)
@@ -857,13 +831,7 @@ export default function Page() {
     document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
   };
   const setupClass = (p) =>
-    setConfig((o) => {
-      const next = { ...o, ...p };
-      const group = SUBJECTS[o.group]?.includes(next.subject)
-        ? o.group
-        : next.subject === "Computer Science" ? "ICS" : "Science";
-      return { ...next, group, level: +next.className <= 10 ? "Matric" : "Intermediate" };
-    });
+    update({ ...p, ...(p.className && { level: +p.className <= 10 ? "Matric" : "Intermediate" }) });
   const applyCombo = (combo) => {
     update({ combo, format: "custom", tpl: null, marksCategory: null, patternId: null });
     setNotice(`${combo.marks} marks, ${combo.no === "custom" ? "custom counts" : `No. ${combo.no}`} loaded`);
@@ -928,6 +896,8 @@ export default function Page() {
   };
 
   async function generate(mode) {
+    const problem = config.combo && validateCombo(config.combo, config.subject);
+    if (problem) return setNotice(problem);
     const win = mode === "download" ? null : window.open("", "_blank"); // opened inside the click so it isn't blocked
     try {
       setProgress(0.01);
@@ -1005,17 +975,18 @@ export default function Page() {
             <span /> EDUCATION · PRINT · PRACTICE
           </div>
           <h1>
-            Make every practice paper
+            Turn everyday practice into
             <br />
-            <em>feel exam-ready.</em>
+            <em>exam-day confidence.</em>
           </h1>
           <p>
-            Build OMR practice E-Sheets that look like the real board sheet —
-            branded for your institute, with {SITE} on every page border.
+            Give Matric and Intermediate science students board-style E-Sheets
+            for Physics, Chemistry, Biology, Computer Science and Mathematics,
+            so exam day feels familiar.
           </p>
           <div className="hero-actions">
             <a className="primary-btn shine" href="#studio">
-              Build your E-Sheet <Icon name="arrow" size={17} />
+              Create a practice sheet <Icon name="arrow" size={17} />
             </a>
             <a className="text-link" href="#samples">
               Explore sample formats <span>↗</span>
@@ -1094,8 +1065,8 @@ export default function Page() {
                 E-Sheet <em>customizer</em>
               </h2>
               <p>
-                Choose who you’re creating for, pick a format, and watch the
-                sheet update as you type.
+                Set up a science test or a full-length paper, and check every page
+                in the preview before you print.
               </p>
             </div>
             <div className="secure-note">
@@ -1349,7 +1320,6 @@ export default function Page() {
                       onChange={(e) =>
                         update({
                           group: e.target.value,
-                          subject: SUBJECTS[e.target.value][0],
                         })
                       }
                     >
@@ -1363,15 +1333,7 @@ export default function Page() {
                       value={config.subject}
                       onChange={(e) => update({ subject: e.target.value })}
                     >
-                      {[
-                        ...new Set([
-                          ...SUBJECTS[config.group],
-                          "Computer Science",
-                          "General Science",
-                          "Statistics",
-                          "Economics",
-                        ]),
-                      ].map((s) => (
+                      {SCIENCE_SUBJECTS.map((s) => (
                         <option key={s}>{s}</option>
                       ))}
                     </select>
@@ -1740,13 +1702,13 @@ export default function Page() {
                       <button
                         type="button"
                         onClick={() => {
-                          setConfig({
+                          setConfig(keepSetsApart(scienceOnly({
                             ...DEFAULTS,
                             ...it.config,
                             tpl: it.config.tpl
                               ? normalizeTpl(it.config.tpl)
                               : null,
-                          });
+                          })));
                           setNotice(`${it.name} loaded`);
                         }}
                       >
@@ -1898,8 +1860,8 @@ export default function Page() {
               Start with a <em>sample format.</em>
             </h2>
             <p>
-              Load a configuration and customise it for your class, subject or
-              institute.
+              Start practising sooner: load a science layout, then adjust it for
+              your class and institute.
             </p>
           </div>
           <div className="sample-grid">
@@ -2009,11 +1971,11 @@ export default function Page() {
               <span /> NEED A HAND?
             </div>
             <h2>
-              Make your next practice session <em>count.</em>
+              Build confidence, <em>one sheet at a time.</em>
             </h2>
             <p>
-              Choose a format, personalise the details and create a professional
-              practice document in a few steps.
+              Pick a class, subject and test, add your institute’s name and print
+              a sheet your students can practise on today.
             </p>
             <a href="#studio" className="primary-btn shine">
               Start building <Icon name="arrow" size={16} />
