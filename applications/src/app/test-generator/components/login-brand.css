@@ -1,0 +1,355 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@700&display=swap');
+
+.tg-portal.tg-auth {
+  grid-template-columns: 1.15fr 1fr
+}
+
+.tg-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: clamp(24px, 5vh, 56px) 32px;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(rgba(90, 150, 255, .08) 1px, transparent 1px) 0 0/80px 80px, linear-gradient(90deg, rgba(90, 150, 255, .08) 1px, transparent 1px) 0 0/80px 80px, radial-gradient(circle at 100% 0, #0d5bd1, transparent 55%), linear-gradient(160deg, #071d45, #06153a 55%, #01040d)
+}
+
+.tg-portal .tg-hero .tg-hero-motto {
+  margin: 0;
+  font-size: clamp(28px, min(3.4vw, 6vh), 52px);
+  font-weight: 800;
+  line-height: 1.18;
+  color: #fff
+}
+
+.tg-hero-motto b {
+  display: block;
+  color: #ffd24a
+}
+
+.tg-stage {
+  position: relative;
+  width: min(440px, 100%);
+  height: clamp(230px, 36vh, 340px);
+  display: grid;
+  place-items: center
+}
+
+.tg-stage::before {
+  content: "";
+  position: absolute;
+  height: 92%;
+  aspect-ratio: 1;
+  border: 1px dashed rgba(150, 190, 255, .3);
+  border-radius: 50%
+}
+
+.tg-stage img {
+  position: relative;
+  width: clamp(120px, 19vh, 170px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 35px;
+  padding: 12px;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 10px rgba(255, 255, 255, .08), 0 20px 60px rgba(0, 110, 255, .45)
+}
+
+.tg-orb {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .85);
+  animation: tg-float 6s ease-in-out infinite
+}
+
+.tg-orb-1 {
+  top: 6%;
+  left: 28%;
+  background: #1f7cf5
+}
+
+.tg-orb-2 {
+  top: calc(50% - 24px);
+  left: 10%;
+  background: #f25478;
+  animation-delay: -2s
+}
+
+.tg-orb-3 {
+  bottom: 6%;
+  left: 30%;
+  background: #129a7b;
+  animation-delay: -4s
+}
+
+.tg-orb-4 {
+  top: 6%;
+  right: 28%;
+  background: #fb8c14;
+  animation-delay: -1s
+}
+
+.tg-orb-5 {
+  top: calc(50% - 24px);
+  right: 10%;
+  background: #8b55e8;
+  animation-delay: -3s
+}
+
+.tg-orb-6 {
+  bottom: 6%;
+  right: 27%;
+  background: #238cf5;
+  animation-delay: -5s
+}
+
+.tg-portal .tg-hero h1 {
+  margin: 0 auto 10px;
+  max-width: 520px;
+  font-size: clamp(19px, 2vw, 26px);
+  line-height: 1.35;
+  color: #fff
+}
+
+.tg-portal .tg-hero p:not(.tg-hero-motto) {
+  max-width: 500px;
+  margin: 0 auto;
+  line-height: 1.65;
+  color: #c3d0ea;
+  transform: translateY(-20px);
+}
+
+@keyframes tg-float {
+  50% {
+    transform: translateY(-10px)
+  }
+}
+
+/* Login card */
+.tg-portal.tg-auth .tg-auth-panel {
+  background: radial-gradient(circle at 85% 10%, #dbe8ff, transparent 40%), #f5f7fb
+}
+
+.tg-portal.tg-auth .tg-login-card {
+  padding: 36px;
+  border-radius: 24px;
+  border: 1px solid #e0e7f3;
+  box-shadow: 0 24px 60px rgba(10, 40, 100, .14)
+}
+
+.tg-portal.tg-auth .tg-auth-form {
+  gap: 14px
+}
+
+.tg-portal.tg-auth .tg-auth-form input:not([type=checkbox]) {
+  padding: 14px 16px;
+  border-radius: 12px
+}
+
+.tg-portal.tg-auth .tg-auth-form>button {
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 16px
+}
+
+@media(max-width:860px) {
+  .tg-portal.tg-auth {
+    grid-template-columns: 1fr
+  }
+
+  .tg-hero {
+    min-height: 0
+  }
+
+  .tg-orb,
+  .tg-stage::before {
+    display: none
+  }
+
+  .tg-stage {
+    height: 150px
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .tg-orb {
+    animation: none
+  }
+}
+
+/* Company name */
+.tg-portal.tg-auth .tg-powered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #6b7891
+}
+
+.tg-powered strong {
+  font-family: Poppins, "Segoe UI", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  text-transform: none;
+  color: #0a1f4d
+}
+
+.tg-powered strong::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin: 6px auto 0;
+  border-radius: 3px;
+  background: #f5b301
+}
+
+/* Fit the login screen in the viewport */
+@media(min-width:861px) {
+  .tg-portal.tg-auth {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden
+  }
+
+  .tg-portal.tg-auth .tg-hero {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    gap: 1.5vh;
+    padding: 3vh 24px
+  }
+
+  .tg-portal .tg-hero .tg-hero-motto {
+    font-size: min(5.5vh, 3.2vw)
+  }
+
+  .tg-hero .tg-stage {
+    flex: 1;
+    min-height: 0;
+    height: auto
+  }
+
+  .tg-hero .tg-stage img {
+    width: min(18vh, 160px)
+  }
+
+  .tg-portal .tg-hero h1 {
+    font-size: min(3vh, 24px);
+    margin-bottom: 4px
+  }
+
+  .tg-portal .tg-hero p:not(.tg-hero-motto) {
+    font-size: min(2.2vh, 15px)
+  }
+
+  .tg-portal.tg-auth .tg-auth-panel {
+    height: 100dvh;
+    overflow-y: auto;
+    align-content: safe center;
+    gap: 1.5vh;
+    padding: 2vh 16px;
+    box-sizing: border-box
+  }
+
+  .tg-portal.tg-auth .tg-login-card {
+    padding: min(3vh, 32px) 28px
+  }
+
+  .tg-portal.tg-auth .tg-auth-form {
+    gap: 1.2vh;
+    margin: 1.5vh 0
+  }
+
+  .tg-portal.tg-auth .tg-auth-form input:not([type=checkbox]),
+  .tg-portal.tg-auth .tg-auth-form select,
+  .tg-portal.tg-auth .tg-auth-form>button {
+    padding: min(1.6vh, 13px) 14px
+  }
+
+  .tg-portal.tg-auth details {
+    margin: 1vh 0
+  }
+
+  .tg-portal.tg-auth summary {
+    padding: 1.2vh 16px
+  }
+
+  .tg-portal.tg-auth .tg-powered {
+    margin: 0
+  }
+
+  .tg-powered strong {
+    font-size: min(3.2vh, 22px)
+  }
+
+  .tg-powered strong::after {
+    margin-top: 2px
+  }
+}
+
+/* Title inside the orbit circle, and welcome heading */
+.tg-hero .tg-stage {
+  flex: 1;
+  min-height: 260px;
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2.5vh
+}
+
+.tg-hero .tg-stage::before {
+  height: 96%;
+  top: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 100%
+}
+
+.tg-hero .tg-stage img {
+  width: min(15vh, 140px)
+}
+
+.tg-portal .tg-hero .tg-stage h1 {
+  position: relative;
+  margin: 0;
+  white-space: nowrap;
+  font-size: clamp(13px, 2.3vh, 18px);
+  line-height: 1.45
+}
+
+.tg-portal .tg-welcome {
+  margin: 0;
+  font-size: min(4.4vh, 30px);
+  color: #0a1f4d;
+  text-align: center
+}
+
+@media(max-width:860px) {
+  .tg-orb {
+    display: none
+  }
+}
+
+/* Smaller orbit ring */
+.tg-hero .tg-stage::before {
+  height: 70%;
+  top: 13%
+}

@@ -4,6 +4,18 @@ import { FileCheck2, Sparkles, Activity } from "lucide-react";
 import { PaperPreview } from "./PaperPreview";
 import { useStored, SubjectIcon, ThemePicker } from "./PaperTools";
 import { CLASSES, SUBJECTS, SAMPLE_QUESTIONS } from "../question-patterns";
+import { LoginBrand } from "./LoginBrand";
+
+import { LayoutDashboard, Images, FileText, Users, UserRound, School, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import "./portal-ui.css";
+
+const NAV_ICONS = { dashboard: LayoutDashboard, gallery: Images, generator: FileText, users: Users, profile: UserRound };
+
+function Modal({ title, onClose, children }) {
+  const ref = useRef(null);
+  useEffect(() => { if (!ref.current.open) ref.current.showModal(); }, []);
+  return <dialog ref={ref} className="tg-modal" onClose={onClose}><header><h3>{title}</h3><button type="button" aria-label="Close" onClick={onClose}>✕</button></header>{children}</dialog>;
+}
 
 const ROLES = { superadmin: "Super admin", admin: "Admin", teacher: "Teacher", student: "Student" };
 const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -28,6 +40,9 @@ export function Portal({ Generator }) {
   const [showPass, setShowPass] = useState(false);
   const [role, setRole] = useState("student");
   const [query, setQuery] = useState("");
+  const [modal, setModal] = useState(null);
+  const [navState, saveNav] = useStored("tg-nav");
+  const [filter, setFilter] = useState({ q: "", role: "", school: "" });
   const commit = (change) => setDb((old) => { const next = change(old); localStorage.setItem("tg-portal", JSON.stringify(next)); return next; });
 
   useEffect(() => { (async () => {
@@ -72,16 +87,34 @@ export function Portal({ Generator }) {
       const role = user?.role === "superadmin" || f.role === "teacher" ? f.role : "student";
       const adminId = ["teacher", "student"].includes(role) ? (user?.role === "admin" ? user.id : f.adminId) : undefined;
       if (["teacher", "student"].includes(role) && !adminId) return setError("Choose a school.");
-      const added = { id: `u${Date.now()}`, role, name: f.name.trim(), email, password, className: f.className, subjects: role === "teacher" ? [f.subject] : [], active: creating, adminId, ...(role === "admin" ? { school: f.school?.trim() || f.name.trim(), planStart: Date.now() } : {}) };
+      const added = { id: `u${Date.now()}`, role, name: f.name.trim(), email, password, className: f.className, subjects: role === "teacher" ? [f.subject] : [], active: creating && (user.role === "admin" || role === "admin"), needsAdmin: user?.role === "superadmin" && ["teacher", "student"].includes(role), adminId, ...(role === "admin" ? { school: f.school?.trim() || f.name.trim(), planStart: Date.now() } : {}) };
       commit((d) => ({ ...d, users: [...d.users, added] }));
       e.target.reset();
-      return setError(creating ? "User added." : "Account created. Your school admin must approve it before you can log in.");
+      setModal(null);
+      return setError(creating ? (added.active ? "User added." : "User added. Waiting for that school admin's approval.") : "Account created. Your school admin must approve it before you can log in.");
     }
     const match = db.users.find((u) => u.email === email && u.password === password);
     if (!match) return setError("Wrong email or password.");
     if (!match.active) return setError(match.disabled ? "This account has been disabled by the super admin." : "This account is waiting for approval.");
     if (!isActive(db.users, match)) return setError("Your school's account is disabled. Contact UniSoft.");
     commit((d) => ({ ...d, session: match.id })); setView("dashboard");
+  }
+
+  async function saveEdit(e, target) {
+    e.preventDefault(); setError("");
+    const f = Object.fromEntries(new FormData(e.target)), email = f.email.trim().toLowerCase();
+    if (db.users.some((u) => u.email === email && u.id !== target.id)) return setError("That email already has an account.");
+    const password = f.password ? await hash(f.password) : target.password;
+    const adminId = f.adminId || target.adminId, moved = adminId !== target.adminId;
+    commit((d) => ({ ...d, users: d.users.map((u) => u.id !== target.id ? u : { ...u, name: f.name.trim(), email, password, adminId,
+      ...(f.school ? { school: f.school.trim() } : {}), ...(f.className ? { className: f.className } : {}), ...(f.subject ? { subjects: [f.subject] } : {}),
+      ...(moved ? { active: false, disabled: false, needsAdmin: true } : {}) }) }));
+    setModal(null); setError(moved ? "Changes saved. The new school admin must approve this user." : "Changes saved.");
+  }
+  function removeUser(u) {
+    const members = u.role === "admin" ? db.users.filter((x) => x.adminId === u.id).length : 0;
+    if (!window.confirm(members ? `Delete ${u.school} and its ${members} users? This cannot be undone.` : `Delete ${u.name}? This cannot be undone.`)) return;
+    commit((d) => ({ ...d, users: d.users.filter((x) => x.id !== u.id && (u.role !== "admin" || x.adminId !== u.id)) }));
   }
 
   async function saveProfile(e) {
@@ -100,7 +133,7 @@ export function Portal({ Generator }) {
   const userForm = (roles, label) => { const current = roles.includes(role) ? role : roles[0]; return <form className="tg-auth-form" onSubmit={(e) => submit(e, true)}>
     <input name="name" placeholder="Full name" required /><input name="email" type="email" placeholder="Email" required />
     <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} required />
-    <select name="role" aria-label="Role" value={current} onChange={(e) => setRole(e.target.value)}>{roles.map((r) => <option key={r} value={r}>{ROLES[r]}</option>)}</select>
+    <select hidden={roles.length === 1} name="role" aria-label="Role" value={current} onChange={(e) => setRole(e.target.value)}>{roles.map((r) => <option key={r} value={r}>{ROLES[r]}</option>)}</select>
     {current === "admin" && <input name="school" placeholder="School name" required />}
     {["teacher", "student"].includes(current) && user?.role !== "admin" && <select name="adminId" aria-label="School">{admins.filter((a) => a.active).map((a) => <option key={a.id} value={a.id}>{a.school}</option>)}</select>}
     {current === "teacher" && <select name="subject" aria-label="Teacher subject">{SUBJECTS.map((s) => <option key={s}>{s}</option>)}</select>}
@@ -115,15 +148,15 @@ export function Portal({ Generator }) {
   const alert = error && <div className={`tg-alert ${/created|saved|added/i.test(error) ? "ok" : ""}`} role="alert"><span aria-hidden="true">{/created|saved|added/i.test(error) ? "✓" : "!"}</span><p>{error}</p></div>;
 
   if (!user) return <main className="tg-portal tg-auth">
-    <section className="tg-auth-brand"><img src="/logo.jpeg" alt="UniSoft logo" /><h1>UniSoft Exam Elevator</h1><p>Build, share and print professional exam papers for your school.</p></section>
-    <section className="tg-auth-panel"><div className="tg-login-card">
+    <LoginBrand/>
+    <section className="tg-auth-panel"><h2 className="tg-welcome">{signup ? "Create your account" : "Welcome Back"}</h2><div className="tg-login-card">
       <div className="tg-tabs">{[["Log in", false], ["Create account", true]].map(([l, v]) => <button type="button" key={l} aria-pressed={signup === v} onClick={() => { setSignup(v); setError(""); }}>{l}</button>)}</div>
       {alert}
       {signup ? userForm(["student", "teacher"], "Sign up") : <>
         <form ref={loginForm} className="tg-auth-form" onSubmit={(e) => submit(e, false)}><input name="email" type="email" placeholder="Email" aria-label="Email" required /><input name="password" type={showPass ? "text" : "password"} placeholder="Password" aria-label="Password" required /><label className="tg-check"><input type="checkbox" checked={showPass} onChange={(e) => setShowPass(e.target.checked)} /> Show password</label><button type="submit">Log in</button></form>
         <details><summary>Try a demo account</summary><div className="tg-demo">{DEMO.map(([r, , email]) => <button type="button" key={email} onClick={() => fillDemo(email)}><strong>{ROLES[r]}</strong><span>{email}</span></button>)}</div></details></>}
       <ThemePicker />
-    </div></section></main>;
+    </div><small className="tg-powered">Powered by <strong>UniSoft Pvt. Ltd.</strong></small></section></main>;
 
   const isAdmin = user.role === "admin" || user.role === "superadmin";
   const isStudent = user.role === "student";
@@ -139,6 +172,16 @@ export function Portal({ Generator }) {
       c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 160, 160);
       commit((d) => ({ ...d, users: d.users.map((u) => u.id === user.id ? { ...u, photo: c.toDataURL("image/jpeg", 0.8) } : u) }));
     } catch { setError("That picture could not be read."); }
+  }
+  async function saveLogo(file, id) {
+    if (!file) return;
+    try {
+      const img = await createImageBitmap(file), c = document.createElement("canvas"), g = c.getContext("2d");
+      c.width = c.height = 160;
+      const k = 160 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k;
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 160, 160); g.drawImage(img, (160 - w) / 2, (160 - h) / 2, w, h);
+      commit((d) => ({ ...d, users: d.users.map((u) => u.id === id ? { ...u, logo: c.toDataURL("image/jpeg", 0.85) } : u) }));
+    } catch { setError("That logo could not be saved. Use a smaller PNG or JPG."); }
   }
   const history = db.history.filter((h) => isAdmin ? peers.includes(h.userId) : h.userId === user.id);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -161,9 +204,10 @@ export function Portal({ Generator }) {
     </div>
   </article>)}</div> : <p>No papers yet.{isStudent ? " Your teacher has not shared one." : " Generate and save one to see it here."}</p>;
 
-  return <div className="tg-portal">
-    <nav className="tg-portal-nav"><b className="tg-logo"><img src="/logo.jpeg" alt="" />Exam Elevator</b>{tabs.map((t) => <button key={t} aria-current={view === t} onClick={() => { setError(""); open(null, t); }}>{t[0].toUpperCase() + t.slice(1)}</button>)}
-      <span className="tg-me"><Avatar u={user} />{user.name} ({ROLES[user.role]})</span><ThemePicker /><button onClick={() => { commit((d) => ({ ...d, session: null })); setView("dashboard"); setError(""); }}>Log out</button></nav>
+  return <div className={`tg-portal tg-app ${navState[0] === "min" ? "tg-min" : ""}`}>
+    <nav className="tg-portal-nav"><b className="tg-logo"><img src="/logo.jpeg" alt="" /><span className="tg-nav-text">Exam Elevator</span></b><button type="button" className="tg-collapse" aria-label="Collapse or expand menu" onClick={() => saveNav([navState[0] === "min" ? "" : "min"])}>{navState[0] === "min" ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>{tabs.map((t) => <button key={t} aria-current={view === t} onClick={() => { setError(""); open(null, t); }} title={t}>{(() => { const Icon = NAV_ICONS[t]; return <Icon size={18} />; })()}<span className="tg-nav-text">{t[0].toUpperCase() + t.slice(1)}</span></button>)}
+      {!isStudent && <a href="/suite/dashboard" title="School Suite"><School size={18} /><span className="tg-nav-text">School Suite</span></a>}<span className="tg-me"><img className="tg-avatar-img" src={user.photo || "/logo.jpeg"} alt="" /><span className="tg-nav-text">{user.name} ({ROLES[user.role]})</span></span><ThemePicker /><button onClick={() => { commit((d) => ({ ...d, session: null })); setView("dashboard"); setError(""); }} title="Log out"><LogOut size={18} /><span className="tg-nav-text">Log out</span></button></nav>
+    <div className="tg-main">
     {days === 0 && <p role="alert">The one year plan has expired.</p>}
     {view === "dashboard" && <><h2>Welcome, {user.name}</h2>
       <div className="tg-stats">{stats.map(([n, l]) => <div key={l}><strong>{n}</strong>{l}</div>)}</div>
@@ -175,20 +219,50 @@ export function Portal({ Generator }) {
       <input className="tg-search" type="search" aria-label="Search papers" placeholder="Search by title, subject, class, teacher or date" value={query} onChange={(e) => setQuery(e.target.value)} />
       <p className="tg-sub">{found.length} of {mine.length} papers</p>
       {!mine.length || found.length ? gallery(found) : <p>No paper matches your search.</p>}</>}
-    {view === "users" && isAdmin && <><h2>Users</h2>
-      {user.role === "superadmin" && <details><summary>+ Add a school (Admin account)</summary>{userForm(["admin"], "Add school")}</details>}
-      <details><summary>+ Add a teacher or student</summary>{userForm(["teacher", "student"], "Add user")}</details>{alert}
-      <ul className="tg-users">{people.map((u) => <li key={u.id}>
+    {view === "users" && isAdmin && (() => {
+      const q = filter.q.toLowerCase();
+      const rows = people.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(q) && (!filter.role || u.role === filter.role) && (!filter.school || u.id === filter.school || u.adminId === filter.school));
+      const pick = (k) => (e) => setFilter({ ...filter, [k]: e.target.value });
+      const show = (m) => { setError(""); setModal(m); };
+      const t = modal?.edit;
+      return <><div className="tg-head"><h2>Users</h2>
+        {user.role === "superadmin" && <button className="tg-primary" onClick={() => show("school")}>+ Add school</button>}
+        <button className="tg-primary" onClick={() => show("user")}>+ Add user</button></div>
+      {!modal && alert}
+      {user.role === "superadmin" && <div className="tg-schools">{admins.map((a) => { const members = db.users.filter((u) => u.adminId === a.id), left = daysLeft(a.planStart || db.planStart); return <article key={a.id}>
+        <header><label className="tg-school-logo" title="Change school logo">{a.logo || a.photo ? <img src={a.logo || a.photo} alt={`${a.school} logo`} /> : <span aria-hidden="true">{a.school.charAt(0)}</span>}<input type="file" accept="image/*" aria-label={`Upload logo for ${a.school}`} onChange={(e) => saveLogo(e.target.files[0], a.id)} /></label><div><h3>{a.school}</h3><small>{a.name}</small></div></header>
+        <dl>{[["Teachers", members.filter((u) => u.role === "teacher").length], ["Students", members.filter((u) => u.role === "student").length], ["Days left", left]].map(([l, n]) => <div key={l}><dt>{l}</dt><dd>{n}</dd></div>)}</dl>
+        <progress max="365" value={left} aria-label="Plan days left" />
+        <footer><button onClick={() => setFilter({ ...filter, school: a.id })}>View users</button><button onClick={() => show({ edit: a })}>Edit</button><button className="tg-school-delete" onClick={() => removeUser(a)}>Delete</button></footer></article>; })}</div>}
+      <div className="tg-filters"><input type="search" placeholder="Search by name or email" aria-label="Search users" value={filter.q} onChange={pick("q")} />
+        <select aria-label="Role" value={filter.role} onChange={pick("role")}><option value="">All roles</option>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        {user.role === "superadmin" && <select aria-label="School" value={filter.school} onChange={pick("school")}><option value="">All schools</option>{admins.map((a) => <option key={a.id} value={a.id}>{a.school}</option>)}</select>}</div>
+      <ul className="tg-users">{rows.map((u) => <li key={u.id}>
         <Avatar u={u} />
         <span className="tg-who"><strong>{u.name}</strong><small>{u.email}</small></span>
         <span className="tg-role" data-role={u.role}>{ROLES[u.role]}</span>
-        <span className="tg-subject">{u.role === "admin" ? `${u.school}, ${daysLeft(u.planStart || db.planStart)} days left` : [u.subjects.join(", "), user.role === "superadmin" ? admins.find((a) => a.id === u.adminId)?.school : ""].filter(Boolean).join(", ")}</span>
+        <span className="tg-subject">{[u.role === "admin" ? u.school : admins.find((a) => a.id === u.adminId)?.school, u.subjects.join(", ")].filter(Boolean).join(", ")}</span>
         <span className={u.active ? "tg-status on" : "tg-status"}>{u.active ? "Active" : u.disabled ? "Disabled" : "Pending"}</span>
         {canManage(u) && <span className="tg-card-actions">
-          {user.role === "superadmin" && u.role === "admin" && <button onClick={() => commit((d) => ({ ...d, users: d.users.map((x) => x.id === u.id ? { ...x, planStart: Date.now() } : x) }))}>Renew plan</button>}
-          {!u.active && !u.disabled && <button className="tg-primary" onClick={() => commit((d) => ({ ...d, users: d.users.map((x) => x.id === u.id ? { ...x, active: true } : x) }))}>Approve</button>}
+          {user.role === "superadmin" && u.role === "admin" && <button onClick={() => commit((d) => ({ ...d, users: d.users.map((x) => x.id === u.id ? { ...x, planStart: Date.now() } : x) }))}>Renew</button>}
+          {!u.active && !u.disabled && !(u.needsAdmin && user.role === "superadmin") && <button className="tg-primary" onClick={() => commit((d) => ({ ...d, users: d.users.map((x) => x.id === u.id ? { ...x, active: true, needsAdmin: false } : x) }))}>Approve</button>}
+          <button onClick={() => show({ edit: u })}>Edit</button>
           {(u.active || u.disabled) && <button onClick={() => commit((d) => ({ ...d, users: d.users.map((x) => x.id === u.id ? { ...x, active: !!x.disabled, disabled: !x.disabled } : x) }))}>{u.disabled ? "Enable" : "Disable"}</button>}
-          <button className="tg-danger" onClick={() => window.confirm(`Remove ${u.name}? This cannot be undone.`) && commit((d) => ({ ...d, users: d.users.filter((x) => x.id !== u.id) }))}>Remove</button></span>}</li>)}</ul></>}
+          <button className="tg-danger" onClick={() => removeUser(u)}>Delete</button></span>}</li>)}</ul>
+      {!rows.length && <p>No user matches your search.</p>}
+      {modal && <Modal title={t ? `Edit ${t.name}` : modal === "school" ? "Add school" : "Add user"} onClose={() => setModal(null)}>
+        {alert}
+        {!t ? userForm(modal === "school" ? ["admin"] : ["teacher", "student"], modal === "school" ? "Add school" : "Add user")
+          : <form key={t.id} className="tg-auth-form" onSubmit={(e) => saveEdit(e, t)}>
+            <input name="name" aria-label="Full name" defaultValue={t.name} required /><input name="email" type="email" aria-label="Email" defaultValue={t.email} required />
+            <input name="password" type="password" minLength={8} autoComplete="new-password" placeholder="New password (optional)" />
+            {t.role === "admin" && <input name="school" aria-label="School name" defaultValue={t.school} required />}
+            {user.role === "superadmin" && ["teacher", "student"].includes(t.role) && <select name="adminId" aria-label="School" defaultValue={t.adminId}>{admins.map((a) => <option key={a.id} value={a.id}>{a.school}</option>)}</select>}
+            {t.role === "teacher" && <select name="subject" aria-label="Subject" defaultValue={t.subjects[0]}>{SUBJECTS.map((s) => <option key={s}>{s}</option>)}</select>}
+            {t.role === "student" && <select name="className" aria-label="Class" defaultValue={t.className}>{CLASSES.map((c) => <option key={c} value={c}>Class {c}</option>)}</select>}
+            <button>Save changes</button></form>}
+      </Modal>}</>;
+    })()}
     {view === "profile" && <><h2>My profile</h2><div className="tg-photo"><Avatar u={user} /><label>Profile picture<input type="file" accept="image/*" onChange={(e) => savePhoto(e.target.files[0])} /></label></div><form key={user.id} className="tg-auth-form tg-profile" onSubmit={saveProfile}>
       <label>Full name<input name="name" defaultValue={user.name} required /></label>
       <label>Email<input name="email" type="email" defaultValue={user.email} required /></label>
@@ -197,5 +271,5 @@ export function Portal({ Generator }) {
       <button>Save profile</button></form>{alert}</>}
     {view === "read" && paper && <div className="tg-readonly"><button className="tg-print" onClick={() => window.print()}>Print / Save PDF</button><PaperPreview readOnly config={paper.config} questions={paper.questions} topic={paper.config.topic || ""} /></div>}
     {view === "generator" && !isStudent && (days > 0 ? <Generator user={{ ...user, peers }} initialPaper={paper} onEvent={log} /> : <p>Renew the plan to generate papers.</p>)}
-  </div>;
+  </div></div>;
 }

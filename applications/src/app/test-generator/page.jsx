@@ -10,6 +10,7 @@ import { CoverageButtons, PatternPicker, SyllabusManager } from "./components/Pa
 import { DEFAULT_MARKS } from "./marks-patterns.mjs";
 import { Portal } from "./components/Portal";
 import "./test-generator.css";
+import { PHYSICS_10, PHYSICS_10_SYLLABUS } from "./physics10";
 
 const STEPS = ["Class", "Subject", "Syllabus", "Selection", "Advanced", "Generate", "Export"];
 const INITIAL = { className: "9", subject: "", chapters: [], selectionMode: "random", totalMarks: 25, duration: 45, title: "Class Test", date: new Date().toISOString().slice(0, 10), difficulty: "Balanced", choice: "with", questionTypes: ["MCQ", "Short", "Long"], mcqCount: 5, shortCount: 7, longCount: 2, schoolName: "UniSoft School & Academy", tagline: "Learn Beyond Horizon", topic: "", shortAttempt: 6, longAttempt: 2, phone: "", teacherName: "", examSession: "", instructions: "Read all questions carefully.", watermark: "", logo: "", showStudentFields: true, showDate: true };
@@ -39,14 +40,16 @@ function TestGenerator({ user, initialPaper, onEvent }) {
   const [syllabi, saveSyllabi] = useStored("tg-syllabus");
   const syllabusKey = `${config.className}|${config.subject}`;
   const ownSyllabus = syllabi.find((x) => x.key === syllabusKey)?.chapters;
-  const syllabus = ownSyllabus?.length ? ownSyllabus : SAMPLE_SYLLABUS[config.subject] || [];
+  const isPhysics10 = config.className === "10" && config.subject === "Physics";
+const syllabus = ownSyllabus?.length ? ownSyllabus : isPhysics10 ? PHYSICS_10_SYLLABUS : SAMPLE_SYLLABUS[config.subject] || [];
   function saveSyllabus(chapters) {
     if (!saveSyllabi([...syllabi.filter((x) => x.key !== syllabusKey), { key: syllabusKey, chapters }])) setNotice("Could not save the syllabus.");
   }
   function applyPattern(p) {
     setConfig((c) => ({ ...c, patternId: p.id, totalMarks: p.total, mcqCount: p.mcq, shortCount: p.askShort || p.short, longCount: p.askLong || p.long, shortAttempt: p.short, longAttempt: p.long, choice: p.askShort > p.short || p.askLong > p.long ? "with" : "without", mcqMarks: DEFAULT_MARKS.mcq, shortMarks: DEFAULT_MARKS.short, longMarks: DEFAULT_MARKS.long }));
   }
-  const bank = [...(SAMPLE_QUESTIONS[config.subject] || []), ...myBank.filter((q) => q.className === config.className && q.subject === config.subject)];
+  const bank = [...(isPhysics10 ? PHYSICS_10 : SAMPLE_QUESTIONS[config.subject] || []), ...myBank.filter((q) => q.className === config.className && q.subject === config.subject)];
+  const listed = bank.filter((q) => !config.chapters.length || config.chapters.includes(q.chapter));
   const selectedQuestions = bank.filter((q) => selectedIds.includes(q.id));
 
   function setClass(value) {

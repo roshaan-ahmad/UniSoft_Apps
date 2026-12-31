@@ -9,12 +9,16 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "framer-motion": "^15.0.4",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.97.0",
+    "mongoose": "^9.14.2",
     "next": "16.5.3",
+    "next-auth": "^5.0.0-beta.32",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "uuid": "^14.0.3"
   },
   "devDependencies": {
     "eslint": "^10",

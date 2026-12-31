@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Atom, BookMarked, BookOpen, Calculator, Dna, FlaskConical, Globe, Languages, Monitor, MoonStar } from "lucide-react";
+import { Atom, BookMarked, BookOpen, Calculator, Dna, FlaskConical, Globe, Languages, Monitor, MoonStar, Palette } from "lucide-react";
 
 const ICONS = { English: BookOpen, Urdu: Languages, Islamiyat: MoonStar, "Al-Quran": BookMarked, "Pakistan Studies": Globe, Mathematics: Calculator, Physics: Atom, Chemistry: FlaskConical, Biology: Dna, "Computer Science": Monitor };
 export function SubjectIcon({ subject, size = 20 }) {
@@ -85,14 +85,28 @@ export function BankManager({ className, subject, chapters, bank, onChange, onNo
   </div>;
 }
 
-const COLORS = { blue: "#2b55a0", green: "#1f7a4d", red: "#b3303f", purple: "#6b46a8", teal: "#0f766e", orange: "#b45309" };
+const COLORS = { blue: "#2b55a0", green: "#1f7a4d", red: "#b3303f", purple: "#6b46a8", teal: "#0f766e", orange: "#b45309", indigo: "#4338ca", pink: "#be185d", cyan: "#0e7490", brown: "#7c4a21", slate: "#475569", black: "#1f2937" };
+const SURFACES = { gray: "#f3f5f9", white: "#ffffff", sky: "#eaf4ff", mint: "#ebf8f1", cream: "#fbf6ea", rose: "#fdf0f3", lavender: "#f3f0fd" };
 export function ThemePicker() {
   const [saved, save] = useStored("tg-accent");
+  const [surface, saveSurface] = useStored("tg-surface");
+  const [open, setOpen] = useState(false);
   const color = COLORS[saved[0]] ? saved[0] : "blue";
+  const page = surface[0] || SURFACES.gray;
   useEffect(() => {
     const root = document.documentElement.style;
     root.setProperty("--brand", COLORS[color]);
     root.setProperty("--brand-dark", `color-mix(in srgb, ${COLORS[color]} 35%, #080c16)`);
-  }, [color]);
-  return <div className="tg-colors" role="group" aria-label="Theme colour">{Object.entries(COLORS).map(([name, value]) => <button type="button" key={name} title={name} aria-label={`${name} theme`} aria-pressed={color === name} style={{ background: value }} onClick={() => save([name])} />)}</div>;
+    root.setProperty("--page", page);
+    root.setProperty("--panel", `color-mix(in srgb, ${page} 35%, #fff)`);
+  }, [color, page]);
+  const swatch = (name, value, on, click) => <button type="button" key={name} title={name} aria-label={name} aria-pressed={on} style={{ background: value }} onClick={click} />;
+  return <div className="tg-theme-box">
+    <button type="button" className="tg-theme-button" aria-expanded={open} onClick={() => setOpen(!open)}><Palette size={18} /><span className="tg-nav-text">Theme</span></button>
+    {open && <div className="tg-theme-pop"><b>Colour</b><div>{Object.entries(COLORS).map(([n, v]) => swatch(n, v, color === n, () => save([n])))}</div>
+      <b>Surface</b><div>{Object.entries(SURFACES).map(([n, v]) => swatch(n, v, page === v, () => saveSurface([v])))}</div>
+      <label>Custom surface <input type="color" value={page} onChange={(e) => saveSurface([mix(e.target.value)])} /></label></div>}
+  </div>;
 }
+// Keeps a custom surface light enough for dark text
+const mix = (hex) => "#" + [1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * 0.18).toString(16).padStart(2, "0")).join("");
