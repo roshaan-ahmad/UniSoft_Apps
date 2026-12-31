@@ -66,7 +66,7 @@ const DEFAULTS = {
   patternId: null,
   tpl: null,
   combo: null,
-  comboCover: false,
+  comboCover: true,
   board: "BISE Lahore",
   session: "2026–2027",
   className: "10",
@@ -949,6 +949,7 @@ export default function Page() {
         </button>
         <div className={`nav-links ${mobileMenu ? "show" : ""}`}>
           {[
+            ["/", "Apps"],
             ["#studio", "E-Sheet Builder"],
             ["#samples", "Sample formats"],
             ["#features", "Features"],
@@ -974,10 +975,10 @@ export default function Page() {
           <div className="eyebrow">
             <span /> EDUCATION · PRINT · PRACTICE
           </div>
-          <h1>
+          <h1 id="hero-title">
             Turn everyday practice into
             <br />
-            <em>exam-day confidence.</em>
+            <em id="hero-sub">Exam Day Confidence.</em>
           </h1>
           <p>
             Give Matric and Intermediate science students board-style E-Sheets

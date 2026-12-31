@@ -1212,3 +1212,10 @@
 .combo-summary div { flex: 1 1 110px; padding: 8px 12px; border-radius: 10px; background: #f2f5ff; }
 .combo-summary dt { font-size: 13px; color: #56627d; }
 .combo-summary dd { margin: 0; font-size: 20px; font-weight: 800; }
+
+.combo-custom { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.combo-custom label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; }
+.combo-custom p { flex-basis: 100%; margin: 0; }
+.combo-panel .combo-custom input, .combo-panel table input { width: 100px; background: #fff; color: #15213a; border: 1px solid #c5cee3; color-scheme: light; }
+/* hero headline: smaller, two lines on desktop */
+.hero-content h1, .es-app .hero-content h1 { font-size: clamp(32px, 3.3vw, 48px); line-height: 1.15; letter-spacing: -0.03em; max-width: none; }

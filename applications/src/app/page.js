@@ -106,7 +106,7 @@ const APPS = [
   { name: "E-Sheet Generator", badge: "★ Popular", tone: "blue", Art: Sheets, href: "/esheets",
     text: "Create professional examination papers with flexible marks, multiple formats and your institute’s branding.",
     features: ["Custom templates", "PDF generation", "Institute branding"] },
-  { name: "Coming Next", badge: "In development", tone: "violet", Art: Gear, cta: "Stay tuned",
+  { name: "Coming Next", badge: "In development", tone: "violet", Art: Gear, cta: "Stay tuned", href:"/test-generator",
     text: "Practical digital tools designed to simplify everyday tasks." },
   { name: "Coming Next", badge: "Coming soon", tone: "green", Art: Case, cta: "Learn more",
     text: "Business solutions to help your team organize work and grow." },

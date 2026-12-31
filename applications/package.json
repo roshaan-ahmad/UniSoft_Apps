@@ -9,7 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "framer-motion": "^15.0.4",
     "jspdf": "^4.2.1",
+    "lucide-react": "^1.97.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
