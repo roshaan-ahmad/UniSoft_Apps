@@ -21,7 +21,6 @@ import TemplateCustomizer from "./TemplateCustomizer";
 import { comboPlan, comboPages, comboFits, validateCombo } from "./combinations";
 import "./esheets.css";
 import "./premium.css";
-import logo from "../../../public/newLogo.jpeg";
 import Image from "next/image";
 
 const STORAGE_KEY = "unisoft-esheet-studio-v5";
@@ -934,7 +933,14 @@ export default function Page() {
       </div>
       <nav className="site-nav">
         <a className="brand" href="#top" aria-label="UniSoft E-Sheet Studio">
-          <Image src={logo} alt="logo" className="logo" />
+          <Image
+    src="/newLogo.jpeg"
+    alt="UniSoft Logo"
+    width={60}
+    height={60}
+    border-radius={100}
+    priority
+/>
           <span>
             <b>E-Sheet Studio</b>
             <small>Powered by UniSoft Pvt.Ltd</small>
@@ -1019,7 +1025,14 @@ export default function Page() {
             <div className="paper-back" />
             <div className="paper-front">
               <div className="paper-brand">
-                <Image src={logo} alt="logo" className="logo_2" /> UNISOFT{" "}
+                <Image
+    src="/newLogo.jpeg"
+    alt="UniSoft Logo"
+    width={60}
+    height={60}
+    border-radius={100}
+    priority
+/> UNISOFT{" "}
                 <small>BISE LAHORE</small>
               </div>
               <div className="paper-rule" />
@@ -2054,7 +2067,14 @@ export default function Page() {
       <footer className="site-footer">
         <a className="brand footer-brand" href="#top">
           <span className="brand-mark">
-            <Image src={logo} alt="logo" className="logo" />
+           <Image
+    src="/newLogo.jpeg"
+    alt="UniSoft Logo"
+    width={60}
+    height={60}
+    style={{ borderRadius: "100%" }}
+    priority
+/>
           </span>
           <span>
             <b>E-Sheet Studio</b>
