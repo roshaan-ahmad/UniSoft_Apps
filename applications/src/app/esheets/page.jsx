@@ -130,10 +130,10 @@ const SAMPLE_PRESETS = [
 ];
 const countPages = (c) =>
   c.combo ? comboPages(c.combo) + (c.comboCover ? 1 : 0) :
-  2 +
-  (c.duplex ? 2 : 0) +
-  (c.tpl ? tplBodyPages(c.tpl) : +c.shortPages + +c.longSets * +c.longPer) +
-  +c.rough;
+    2 +
+    (c.duplex ? 2 : 0) +
+    (c.tpl ? tplBodyPages(c.tpl) : +c.shortPages + +c.longSets * +c.longPer) +
+    +c.rough;
 // NOTE: when a template is active, c.rough is kept in sync with c.tpl.rough by applyPattern() and the TemplateCustomizer onChange above.
 const safeName = (s) =>
   (s || "E-Sheet")
@@ -427,11 +427,11 @@ function Preview({ c, tab, total }) {
   const cp = ci === null ? null : comboPlan(c.combo)[ci];
   const heads = tpl
     ? [
-        "MCQs",
-        ...tpl.shorts.map((s) => qTag(s.label)),
-        ...tpl.longs.map((s) => qTag(s.label)),
-        "TOTAL",
-      ]
+      "MCQs",
+      ...tpl.shorts.map((s) => qTag(s.label)),
+      ...tpl.longs.map((s) => qTag(s.label)),
+      "TOTAL",
+    ]
     : ["MCQs", "Q.2", "Q.3", "Q.4", "Q.5", "Q.6", "Q.7", "Q.8", "Q.9", "TOTAL"];
   return (
     <div className="preview-paper pv" key={tab} style={{ "--accent": c.color }}>
@@ -695,23 +695,23 @@ export default function Page() {
     ["mcq", "MCQ"],
     ...(config.tpl
       ? [
-          ...config.tpl.shorts.flatMap((s, si) =>
-            Array.from({ length: Math.max(1, +s.pages) }, (_, i) => [
-              `sec-short-${si}-${i}`,
-              `${s.label} · p${i + 1}`,
-            ]),
-          ),
-          ...config.tpl.longs.flatMap((s, si) =>
-            Array.from({ length: Math.max(1, +s.pages) }, (_, i) => [
-              `sec-long-${si}-${i}`,
-              `${s.label} · p${i + 1}`,
-            ]),
-          ),
-        ]
+        ...config.tpl.shorts.flatMap((s, si) =>
+          Array.from({ length: Math.max(1, +s.pages) }, (_, i) => [
+            `sec-short-${si}-${i}`,
+            `${s.label} · p${i + 1}`,
+          ]),
+        ),
+        ...config.tpl.longs.flatMap((s, si) =>
+          Array.from({ length: Math.max(1, +s.pages) }, (_, i) => [
+            `sec-long-${si}-${i}`,
+            `${s.label} · p${i + 1}`,
+          ]),
+        ),
+      ]
       : [
-          ["short", "Short"],
-          ["long", "Long"],
-        ]),
+        ["short", "Short"],
+        ["long", "Long"],
+      ]),
   ];
   const activeTab = previewTabs.some(([id]) => id === previewTab)
     ? previewTab
@@ -744,14 +744,14 @@ export default function Page() {
             },
           })),
         );
-    } catch {}
+    } catch { }
     setHydrated(true);
   }, []);
   useEffect(() => {
     if (hydrated)
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      } catch {}
+      } catch { }
   }, [config, hydrated]);
   useEffect(() => {
     if (!notice) return;
@@ -808,10 +808,10 @@ export default function Page() {
       rough: 1,
       ...(tpl
         ? {
-            mcq: tpl.mcq.count,
-            shortPages: tpl.shorts.reduce((s, q) => s + (+q.pages || 0), 0),
-            rough: tpl.rough ?? 1,
-          }
+          mcq: tpl.mcq.count,
+          shortPages: tpl.shorts.reduce((s, q) => s + (+q.pages || 0), 0),
+          rough: tpl.rough ?? 1,
+        }
         : {}),
     });
     setNotice(`${marksCategory}-marks pattern loaded`);
@@ -881,7 +881,7 @@ export default function Page() {
     setSaved(n);
     try {
       localStorage.setItem(SAVED_KEY, JSON.stringify(n));
-    } catch {}
+    } catch { }
   };
   const saveTemplate = () => {
     const n = templateName.trim();
@@ -934,13 +934,16 @@ export default function Page() {
       <nav className="site-nav">
         <a className="brand" href="#top" aria-label="UniSoft E-Sheet Studio">
           <Image
-    src="/newLogo.jpeg"
-    alt="UniSoft Logo"
-    width={60}
-    height={60}
-    border-radius={100}
-    priority
-/>
+            src="/newLogo.jpeg"
+            alt="UniSoft Logo"
+            width={60}
+            height={60}
+            style={{
+              borderRadius: "50%",
+              objectFit: "cover",
+            }}
+            priority
+          />
           <span>
             <b>E-Sheet Studio</b>
             <small>Powered by UniSoft Pvt.Ltd</small>
@@ -1026,13 +1029,16 @@ export default function Page() {
             <div className="paper-front">
               <div className="paper-brand">
                 <Image
-    src="/newLogo.jpeg"
-    alt="UniSoft Logo"
-    width={60}
-    height={60}
-    border-radius={100}
-    priority
-/> UNISOFT{" "}
+                  src="/newLogo.jpeg"
+                  alt="UniSoft Logo"
+                  width={60}
+                  height={60}
+                  style={{
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                  }}
+                  priority
+                />UNISOFT{" "}
                 <small>BISE LAHORE</small>
               </div>
               <div className="paper-rule" />
@@ -1556,96 +1562,96 @@ export default function Page() {
                   </div>
                 )}
                 {!config.combo && (<>
-                <div className="field-grid two-col">
-                  {!config.tpl && (
-                    <>
-                      <NumberField
-                        label="MCQ questions"
-                        value={config.mcq}
-                        min={4}
-                        max={32}
-                        onChange={(v) => update({ mcq: v })}
-                      />
-                      <NumberField
-                        label="Short-answer pages"
-                        value={config.shortPages}
-                        min={1}
-                        max={20}
-                        onChange={(v) => update({ shortPages: v })}
-                      />
-                      <Field label="Parts per short question">
-                        <div className="segmented">
-                          {[8, 9].map((v) => (
+                  <div className="field-grid two-col">
+                    {!config.tpl && (
+                      <>
+                        <NumberField
+                          label="MCQ questions"
+                          value={config.mcq}
+                          min={4}
+                          max={32}
+                          onChange={(v) => update({ mcq: v })}
+                        />
+                        <NumberField
+                          label="Short-answer pages"
+                          value={config.shortPages}
+                          min={1}
+                          max={20}
+                          onChange={(v) => update({ shortPages: v })}
+                        />
+                        <Field label="Parts per short question">
+                          <div className="segmented">
+                            {[8, 9].map((v) => (
+                              <button
+                                key={v}
+                                type="button"
+                                className={config.shortOpts === v ? "on" : ""}
+                                onClick={() => update({ shortOpts: v })}
+                              >
+                                {v} parts
+                              </button>
+                            ))}
+                          </div>
+                        </Field>
+                        <NumberField
+                          label="Long question sets"
+                          value={config.longSets}
+                          min={1}
+                          max={10}
+                          onChange={(v) => update({ longSets: v })}
+                        />
+                        <NumberField
+                          label="Pages per long set"
+                          value={config.longPer}
+                          min={1}
+                          max={6}
+                          onChange={(v) => update({ longPer: v })}
+                        />
+                        <Field label="Long question choices">
+                          <div className="segmented">
                             <button
-                              key={v}
                               type="button"
-                              className={config.shortOpts === v ? "on" : ""}
-                              onClick={() => update({ shortOpts: v })}
+                              className={config.longOpts === 3 ? "on" : ""}
+                              onClick={() => update({ longOpts: 3 })}
                             >
-                              {v} parts
+                              5 – 7
                             </button>
-                          ))}
-                        </div>
-                      </Field>
-                      <NumberField
-                        label="Long question sets"
-                        value={config.longSets}
-                        min={1}
-                        max={10}
-                        onChange={(v) => update({ longSets: v })}
-                      />
-                      <NumberField
-                        label="Pages per long set"
-                        value={config.longPer}
-                        min={1}
-                        max={6}
-                        onChange={(v) => update({ longPer: v })}
-                      />
-                      <Field label="Long question choices">
-                        <div className="segmented">
-                          <button
-                            type="button"
-                            className={config.longOpts === 3 ? "on" : ""}
-                            onClick={() => update({ longOpts: 3 })}
-                          >
-                            5 – 7
-                          </button>
-                          <button
-                            type="button"
-                            className={config.longOpts === 5 ? "on" : ""}
-                            onClick={() => update({ longOpts: 5 })}
-                          >
-                            5 – 9 + A/B
-                          </button>
-                        </div>
-                      </Field>
-                    </>
-                  )}
-                  <NumberField
-                    label="Rough-work pages"
-                    value={config.rough}
-                    min={0}
-                    max={6}
-                    onChange={(v) => update({ rough: v })}
-                  />
-                </div>
-                <div className="toggle-list">
-                  <Toggle
-                    label="“NOT FOR USE” duplex back pages"
-                    checked={config.duplex}
-                    onChange={(v) => update({ duplex: v })}
-                  />
-                  <Toggle
-                    label="Practice-only footer"
-                    checked={config.practice}
-                    onChange={(v) => update({ practice: v })}
-                  />
-                  <Toggle
-                    label="Print student details on cover"
-                    checked={config.showStudentFields}
-                    onChange={(v) => update({ showStudentFields: v })}
-                  />
-                </div>
+                            <button
+                              type="button"
+                              className={config.longOpts === 5 ? "on" : ""}
+                              onClick={() => update({ longOpts: 5 })}
+                            >
+                              5 – 9 + A/B
+                            </button>
+                          </div>
+                        </Field>
+                      </>
+                    )}
+                    <NumberField
+                      label="Rough-work pages"
+                      value={config.rough}
+                      min={0}
+                      max={6}
+                      onChange={(v) => update({ rough: v })}
+                    />
+                  </div>
+                  <div className="toggle-list">
+                    <Toggle
+                      label="“NOT FOR USE” duplex back pages"
+                      checked={config.duplex}
+                      onChange={(v) => update({ duplex: v })}
+                    />
+                    <Toggle
+                      label="Practice-only footer"
+                      checked={config.practice}
+                      onChange={(v) => update({ practice: v })}
+                    />
+                    <Toggle
+                      label="Print student details on cover"
+                      checked={config.showStudentFields}
+                      onChange={(v) => update({ showStudentFields: v })}
+                    />
+                  </div>
                 </>)}
               </Section>
               <Section
@@ -2067,14 +2073,17 @@ export default function Page() {
       <footer className="site-footer">
         <a className="brand footer-brand" href="#top">
           <span className="brand-mark">
-           <Image
-    src="/newLogo.jpeg"
-    alt="UniSoft Logo"
-    width={60}
-    height={60}
-    style={{ borderRadius: "100%" }}
-    priority
-/>
+            <Image
+              src="/newLogo.jpeg"
+              alt="UniSoft Logo"
+              width={60}
+              height={60}
+              style={{
+                borderRadius: "50%",
+                objectFit: "cover",
+              }}
+              priority
+            />
           </span>
           <span>
             <b>E-Sheet Studio</b>
