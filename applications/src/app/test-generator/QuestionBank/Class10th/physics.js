@@ -21,7 +21,8 @@ const physicsClass10 = [
         "class": 10,
         "chapter": 10,
         "category": "mcq",
-        "marks": 1
+        "marks": 1,
+        answerKey: "1.93×10⁻⁵"
     },
     {
         question: "The kinetic energy of molecules of an object depends on:",

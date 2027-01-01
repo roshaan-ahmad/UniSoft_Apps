@@ -10,7 +10,8 @@ import { CoverageButtons, PatternPicker, SyllabusManager } from "./components/Pa
 import { DEFAULT_MARKS } from "./marks-patterns.mjs";
 import { Portal } from "./components/Portal";
 import "./test-generator.css";
-import { PHYSICS_10, PHYSICS_10_SYLLABUS } from "./physics10";
+// import { PHYSICS_10, PHYSICS_10_SYLLABUS } from "./physics10";
+import { PHYSICS } from "./physics-bank";
 import { QuestionPicker } from "./components/QuestionPicker";
 
 const STEPS = ["Class", "Subject", "Syllabus", "Selection", "Advanced", "Generate", "Export"];
@@ -41,16 +42,18 @@ function TestGenerator({ user, initialPaper, onEvent }) {
   const [syllabi, saveSyllabi] = useStored("tg-syllabus");
   const syllabusKey = `${config.className}|${config.subject}`;
   const ownSyllabus = syllabi.find((x) => x.key === syllabusKey)?.chapters;
-  const isPhysics10 = config.className === "10" && config.subject === "Physics";
-  const syllabus = ownSyllabus?.length ? ownSyllabus : isPhysics10 ? PHYSICS_10_SYLLABUS : SAMPLE_SYLLABUS[config.subject] || [];
+  const physics = config.subject === "Physics" ? PHYSICS[config.className] : null;
+const syllabus = ownSyllabus?.length ? ownSyllabus : physics?.syllabus || SAMPLE_SYLLABUS[config.subject] || [];
+  const bank = [...(physics?.questions || SAMPLE_QUESTIONS[config.subject] || []), ...myBank.filter((q) => q.className === config.className && q.subject === config.subject)];
+  const inChapters = (c) => config.chapters.map(String).includes(String(c));
   function saveSyllabus(chapters) {
     if (!saveSyllabi([...syllabi.filter((x) => x.key !== syllabusKey), { key: syllabusKey, chapters }])) setNotice("Could not save the syllabus.");
   }
   function applyPattern(p) {
     setConfig((c) => ({ ...c, patternId: p.id, totalMarks: p.total, mcqCount: p.mcq, shortCount: p.askShort || p.short, longCount: p.askLong || p.long, shortAttempt: p.short, longAttempt: p.long, choice: p.askShort > p.short || p.askLong > p.long ? "with" : "without", mcqMarks: DEFAULT_MARKS.mcq, shortMarks: DEFAULT_MARKS.short, longMarks: DEFAULT_MARKS.long }));
   }
-  const bank = [...(isPhysics10 ? PHYSICS_10 : SAMPLE_QUESTIONS[config.subject] || []), ...myBank.filter((q) => q.className === config.className && q.subject === config.subject)];
-  const listed = bank.filter((q) => !config.chapters.length || config.chapters.includes(q.chapter));
+  // const bank = [...(isPhysics10 ? PHYSICS_10 : SAMPLE_QUESTIONS[config.subject] || []), ...myBank.filter((q) => q.className === config.className && q.subject === config.subject)];
+  // const listed = bank.filter((q) => !config.chapters.length || inChapters(q.chapter));
   const selectedQuestions = bank.filter((q) => selectedIds.includes(q.id));
 
   function setClass(value) {
@@ -73,7 +76,7 @@ function TestGenerator({ user, initialPaper, onEvent }) {
     if (config.selectionMode === "self") {
       output = selectedQuestions;
     } else {
-      const pool = bank.filter((q, i) => (!config.chapters.length || config.chapters.includes(q.chapter)) && bank.findIndex((x) => x.text === q.text) === i);
+      const pool = bank.filter((q, i) => (!config.chapters.length || inChapters(q.chapter)) && bank.findIndex((x) => x.id === q.id) === i);
       const missing = [["MCQ", config.mcqCount], ["Short", config.shortCount], ["Long", config.longCount]].map(([type, count]) => [type, count - pool.filter((q) => q.type === type).length]).filter(([, n]) => n > 0);
       if (config.patternId && missing.length && partial !== true) return setProblem({ partial: pool.length > 0, text: `Paper not generated. Missing: ${missing.map(([t, n]) => `${n} ${t}`).join(", ")}. Add questions for the selected chapters.` });
       [["MCQ", config.mcqCount], ["Short", config.shortCount], ["Long", config.longCount]].forEach(([type, count]) => {
@@ -110,7 +113,7 @@ function TestGenerator({ user, initialPaper, onEvent }) {
   function replaceQuestion(id) {
     const old = questions.find((q) => q.id === id);
     const used = new Set(questions.map((q) => q.text));
-    const found = shuffle(bank.filter((q) => q.type === old.type && q.marks === old.marks && !used.has(q.text) && (!config.chapters.length || !q.chapter || config.chapters.includes(q.chapter))))[0];
+    const found = shuffle(bank.filter((q) => q.type === old.type && q.marks === old.marks && !used.has(q.text) && (!config.chapters.length || !q.chapter || inChapters(q.chapter))))[0];
     if (!found) return setNotice("No unused question of this type and marks is in your bank.");
     setQuestions((list) => list.map((q) => q.id === id ? { ...found, id: `${found.id}-${Date.now()}`, editableText: found.text } : q));
   }

@@ -5,6 +5,8 @@ import { PaperPreview } from "./PaperPreview";
 import { useStored, SubjectIcon, ThemePicker } from "./PaperTools";
 import { CLASSES, SUBJECTS, SAMPLE_QUESTIONS } from "../question-patterns";
 import { LoginBrand } from "./LoginBrand";
+import { PaperCard } from "./PaperCard";
+import { PaperGallery } from "./PaperGallery";
 
 import { LayoutDashboard, Images, FileText, Users, UserRound, School, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import "./portal-ui.css";
@@ -190,19 +192,14 @@ export function Portal({ Generator }) {
   const tabs = ["dashboard", "gallery", ...(isStudent ? [] : ["generator"]), ...(isAdmin ? ["users"] : []), "profile"];
   const stats = [[mine.length, isStudent ? "Papers for you" : "Saved papers"], ...(isStudent ? [] : [[history.filter((h) => h.action.startsWith("Generated")).length, "Generated papers"]]), [days, "Plan days left of 365"], ...(isAdmin ? [[people.length, "Users"]] : [])];
 
-  const gallery = (list) => list.length ? <div className="tg-cards">{list.map((p) => <article key={p.id} data-subject={p.config.subject}>
-    <div className="tg-sheet"><div><b>{p.config.schoolName}</b><SubjectIcon subject={p.config.subject} size={26} /><span>{p.config.subject}</span><i /><i /><i /></div></div>
-    <div className="tg-card-body">
-      <div className="tg-card-title"><strong>{p.config.title}{p.config.version ? ` (Set ${p.config.version})` : ""}</strong>{!isStudent && <em className={p.published ? "on" : ""}>{p.published ? "Shared" : "Private"}</em>}</div>
-      <div className="tg-chips"><span>Class {p.config.className}</span><span>{p.config.totalMarks} marks</span><span>{p.config.duration} min</span></div>
-      <small>{p.ownerName || "Unknown"}, {p.savedOn}. {p.keep ? "Term exam, kept." : `Auto-deletes in ${Math.max(1, Math.ceil(7 - (Date.now() - (p.savedAt || Date.now())) / 864e5))} days.`}</small>
-      <div className="tg-card-actions"><button className="tg-primary" onClick={() => open(p, "read")}>View paper</button>
-        {!isStudent && <><button onClick={() => open(p, "generator")}>Edit copy</button>
-        <button onClick={() => savePapers(papers.map((x) => x.id === p.id ? { ...x, published: !x.published } : x))}>{p.published ? "Unshare" : "Share"}</button>
-        <button onClick={() => savePapers(papers.map((x) => x.id === p.id ? { ...x, keep: !x.keep } : x))}>{p.keep ? "Remove keep" : "Keep (term exam)"}</button>
-        <button className="tg-danger" onClick={() => confirmDelete === p.id ? savePapers(papers.filter((x) => x.id !== p.id)) : setConfirm(p.id)}>{confirmDelete === p.id ? "Confirm delete" : "Delete"}</button></>}</div>
-    </div>
-  </article>)}</div> : <p>No papers yet.{isStudent ? " Your teacher has not shared one." : " Generate and save one to see it here."}</p>;
+
+  const change = (p, patch) => savePapers(papers.map((x) => x.id === p.id ? { ...x, ...patch } : x));
+const gallery = (list) => list.length ? <div className="pc-grid">{list.map((p) => <PaperCard key={p.id} paper={p} isStudent={isStudent} confirming={confirmDelete === p.id}
+  onView={() => open(p, "read")} onEdit={() => open(p, "generator")}
+  onShare={() => change(p, { published: !p.published })} onKeep={() => change(p, { keep: !p.keep })}
+  onDelete={() => confirmDelete === p.id ? savePapers(papers.filter((x) => x.id !== p.id)) : setConfirm(p.id)} />)}</div>
+  : <p>No papers yet.{isStudent ? " Your teacher has not shared one." : " Generate and save one to see it here."}</p>;
+
 
   return <div className={`tg-portal tg-app ${navState[0] === "min" ? "tg-min" : ""}`}>
     <nav className="tg-portal-nav"><b className="tg-logo"><img src="/logo.jpeg" alt="" /><span className="tg-nav-text">Exam Elevator</span></b><button type="button" className="tg-collapse" aria-label="Collapse or expand menu" onClick={() => saveNav([navState[0] === "min" ? "" : "min"])}>{navState[0] === "min" ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>{tabs.map((t) => <button key={t} aria-current={view === t} onClick={() => { setError(""); open(null, t); }} title={t}>{(() => { const Icon = NAV_ICONS[t]; return <Icon size={18} />; })()}<span className="tg-nav-text">{t[0].toUpperCase() + t.slice(1)}</span></button>)}
@@ -216,9 +213,7 @@ export function Portal({ Generator }) {
       <h3>Recent papers</h3>{gallery(mine.slice(0, 3))}
 </>}
     {view === "gallery" && <><h2>Saved papers gallery</h2>
-      <input className="tg-search" type="search" aria-label="Search papers" placeholder="Search by title, subject, class, teacher or date" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <p className="tg-sub">{found.length} of {mine.length} papers</p>
-      {!mine.length || found.length ? gallery(found) : <p>No paper matches your search.</p>}</>}
+    <PaperGallery papers={mine} isStudent={isStudent} render={gallery} /></>}
     {view === "users" && isAdmin && (() => {
       const q = filter.q.toLowerCase();
       const rows = people.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(q) && (!filter.role || u.role === filter.role) && (!filter.school || u.id === filter.school || u.adminId === filter.school));
