@@ -2072,7 +2072,7 @@ export default function Page() {
       </div>
       <footer className="site-footer">
         <a className="brand footer-brand" href="#top">
-          <span className="brand-mark">
+          <span className="brandmark">
             <Image
               src="/newLogo.jpeg"
               alt="UniSoft Logo"
