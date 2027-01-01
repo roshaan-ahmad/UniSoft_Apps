@@ -9,7 +9,7 @@ export function LoginBrand() {
     <div className="tg-stage">
       {ICONS.map((Icon, i) => <span key={i} className={`tg-orb tg-orb-${i + 1}`} aria-hidden="true"><Icon size={22} /></span>)}
       <img src="/logo.jpeg" alt="UniSoft logo" />
-      <h1>Unified Platform for<br />Smart School Management</h1>
+      <h1>Unified Platform For<br /><small>All Your Business Needs..!</small></h1>
     </div>
     <div>
       <p>Manage your entire school or academy from one secure dashboard. Generate test papers, track students and staff, collect fees and publish results with less paperwork.</p>

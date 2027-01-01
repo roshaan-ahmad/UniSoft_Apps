@@ -151,14 +151,21 @@ export function Portal({ Generator }) {
 
   if (!user) return <main className="tg-portal tg-auth">
     <LoginBrand/>
-    <section className="tg-auth-panel"><h2 className="tg-welcome">{signup ? "Create your account" : "Welcome Back"}</h2><div className="tg-login-card">
+    <section className="tg-auth-panel"><h2 className="tg-welcome">
+      <header className="tg-brand-title">
+        <h2 aria-label="NEXUS">N<i>.</i>E<i>.</i>X<i>.</i>U<i>.</i>S</h2>
+        <p><b>N</b>etwork for <b>E</b>ducation, e<b>X</b>ams &amp; <b>U</b>nified <b>S</b>ervices</p>
+</header>
+      </h2><div className="tg-login-card">
       <div className="tg-tabs">{[["Log in", false], ["Create account", true]].map(([l, v]) => <button type="button" key={l} aria-pressed={signup === v} onClick={() => { setSignup(v); setError(""); }}>{l}</button>)}</div>
       {alert}
       {signup ? userForm(["student", "teacher"], "Sign up") : <>
         <form ref={loginForm} className="tg-auth-form" onSubmit={(e) => submit(e, false)}><input name="email" type="email" placeholder="Email" aria-label="Email" required /><input name="password" type={showPass ? "text" : "password"} placeholder="Password" aria-label="Password" required /><label className="tg-check"><input type="checkbox" checked={showPass} onChange={(e) => setShowPass(e.target.checked)} /> Show password</label><button type="submit">Log in</button></form>
         <details><summary>Try a demo account</summary><div className="tg-demo">{DEMO.map(([r, , email]) => <button type="button" key={email} onClick={() => fillDemo(email)}><strong>{ROLES[r]}</strong><span>{email}</span></button>)}</div></details></>}
       <ThemePicker />
-    </div><small className="tg-powered">Powered by <strong>UniSoft Pvt. Ltd.</strong></small></section></main>;
+    </div><small className="tg-powered">Powered by <strong>UniSoft Pvt. Ltd.</strong></small>
+    </section>
+    </main>;
 
   const isAdmin = user.role === "admin" || user.role === "superadmin";
   const isStudent = user.role === "student";
@@ -202,8 +209,14 @@ const gallery = (list) => list.length ? <div className="pc-grid">{list.map((p) =
 
 
   return <div className={`tg-portal tg-app ${navState[0] === "min" ? "tg-min" : ""}`}>
-    <nav className="tg-portal-nav"><b className="tg-logo"><img src="/logo.jpeg" alt="" /><span className="tg-nav-text">Exam Elevator</span></b><button type="button" className="tg-collapse" aria-label="Collapse or expand menu" onClick={() => saveNav([navState[0] === "min" ? "" : "min"])}>{navState[0] === "min" ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>{tabs.map((t) => <button key={t} aria-current={view === t} onClick={() => { setError(""); open(null, t); }} title={t}>{(() => { const Icon = NAV_ICONS[t]; return <Icon size={18} />; })()}<span className="tg-nav-text">{t[0].toUpperCase() + t.slice(1)}</span></button>)}
-      {!isStudent && <a href="/suite/dashboard" title="School Suite"><School size={18} /><span className="tg-nav-text">School Suite</span></a>}<span className="tg-me"><img className="tg-avatar-img" src={user.photo || "/logo.jpeg"} alt="" /><span className="tg-nav-text">{user.name} ({ROLES[user.role]})</span></span><ThemePicker /><button onClick={() => { commit((d) => ({ ...d, session: null })); setView("dashboard"); setError(""); }} title="Log out"><LogOut size={18} /><span className="tg-nav-text">Log out</span></button></nav>
+    <nav className="tg-portal-nav"><b className="tg-logo"><img src="/logo.jpeg" alt="" />
+    <span className="tg-nav-text">
+      <header className="tg-brand-title nav-nexus" style={{ color: "#dbe4f5" }}>
+        <h2 aria-label="NEXUS" style={{ color: "#dbe4f5" }} >N<i>.</i>E<i>.</i>X<i>.</i>U<i>.</i>S</h2>
+        <p style={{ color: "#dbe4f5" }}><b>N</b>etwork for <b>E</b>ducation, e<b>X</b>ams &amp; <b>U</b>nified <b>S</b>ervices</p>
+</header>
+      </span></b><button type="button" className="tg-collapse" aria-label="Collapse or expand menu" onClick={() => saveNav([navState[0] === "min" ? "" : "min"])}>{navState[0] === "min" ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>{tabs.map((t) => <button key={t} aria-current={view === t} onClick={() => { setError(""); open(null, t); }} title={t}>{(() => { const Icon = NAV_ICONS[t]; return <Icon size={18} />; })()}<span className="tg-nav-text">{t[0].toUpperCase() + t.slice(1)}</span></button>)}
+      {!isStudent && <a href="/suite/dashboard" title="NEXUS"><School size={18} /><span className="tg-nav-text">School Suit</span></a>}<span className="tg-me"><img className="tg-avatar-img" src={user.photo || "/logo.jpeg"} alt="" /><span className="tg-nav-text">{user.name} ({ROLES[user.role]})</span></span><ThemePicker /><button onClick={() => { commit((d) => ({ ...d, session: null })); setView("dashboard"); setError(""); }} title="Log out"><LogOut size={18} /><span className="tg-nav-text">Log out</span></button></nav>
     <div className="tg-main">
     {days === 0 && <p role="alert">The one year plan has expired.</p>}
     {view === "dashboard" && <><h2>Welcome, {user.name}</h2>
