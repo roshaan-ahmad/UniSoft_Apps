@@ -19,9 +19,9 @@
     align-items: stretch;
     margin: 0;
     border-radius: 0;
-    padding: 18px 12px;
+    padding: 17px 12px;
     gap: 4px;
-    overflow-y: auto
+    overflow-y: auto;
 }
 
 .tg-app>.tg-portal-nav>button,
@@ -212,7 +212,7 @@
 }
 
 .tg-app>.tg-portal-nav {
-    overflow: visible;
+    overflow: hidden;
     z-index: 20
 }
 
@@ -361,9 +361,10 @@
 /* Sidebar text sits next to its icon */
 .tg-portal .tg-portal-nav span.tg-nav-text {
     margin: 0;
-    font-size: 14px;
-    white-space: nowrap;
+    font-size: 13.5px;
+    white-space: wrap;
     color: #dbe4f5;
+    width: auto;
 }
 .tg-portal-nav{
     color: #dbe4f5;
@@ -375,6 +376,11 @@
     transform-origin: left center;
     color: #dbe4f5;
 }
+#symbols{
+    color: #f5b301;
+    font-weight: 700;
+    font-size: 15px;
+}
 .tg-app>.tg-portal-nav>button,
 .tg-app>.tg-portal-nav>a,
 .tg-app>.tg-portal-nav form button,
@@ -385,9 +391,17 @@
 }
 
 .tg-app>.tg-portal-nav>.tg-collapse {
-    justify-content: flex-end
+    justify-content: flex-start;
 }
-
+.tg-school-suit{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #dbe4f5;
+    justify-content: center;
+    padding: 10px 14px;
+}
 .tg-app .tg-portal-nav span.tg-me {
     gap: 12px;
     margin: auto 0 8px;
@@ -482,7 +496,8 @@
 
 /* NEXUS title */
 .tg-brand-title {
-    text-align: center
+    text-align: center;
+    overflow: hidden;
 }
 
 .tg-portal .tg-brand-title h2 {
@@ -511,3 +526,8 @@
     color: var(--brand, #2b55a0);
     font-weight: 800
 }
+
+
+.tg-portal-nav svg{width:20px!important;height:20px!important;flex-shrink:0}
+.tg-portal-nav{scrollbar-width:none}
+.tg-min>.tg-portal-nav button,.tg-min>.tg-portal-nav>a,.tg-nav-min button,.tg-nav-min>a{padding:11px 0!important;min-height:42px}

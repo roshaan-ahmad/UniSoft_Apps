@@ -60,7 +60,7 @@ export default async function Students({ searchParams }) {
     {input("guardian", "Guardian name", edit?.guardian?.name)}{input("phone", "Guardian phone", edit?.guardian?.phone, { type: "tel" })}{input("relation", "Relation", edit?.guardian?.relation)}
     <label>Status<select name="status" defaultValue={edit?.status || "active"}><option value="active">Active</option><option value="left">Left</option></select></label>
     <button>{edit ? "Save changes" : "Admit student"}</button></form>;
-  return <main className="tg-portal tg-app"><SuiteNav active="Students" /><div className="tg-main">
+  return <main className="tg-portal tg-app"><SuiteNav active="Students" role={ctx.user.superadmin ? undefined : ctx.user.role} /><div className="tg-main">
     <div className="tg-head"><h2>Students</h2><span>{ctx.school?.name || "All schools"}</span>
       {ctx.canWrite && <>
         <Popup key={`class-${classes.length}`} label="+ Add class" title="Add class"><form action={addClass} className="su-form"><input name="name" placeholder="Class (9)" aria-label="Class" required /><input name="section" placeholder="Section (A)" aria-label="Section" /><input name="session" placeholder="Session (2026-27)" aria-label="Session" required /><button>Add class</button></form></Popup>

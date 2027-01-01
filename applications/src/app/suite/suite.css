@@ -5,11 +5,3 @@
 .su-card{background:var(--panel,#fff);border:1px solid #d5deed;border-radius:14px;overflow-x:auto}.su-card table{width:100%;border-collapse:collapse}
 .su-card th,.su-card td{padding:12px 16px;text-align:left;border-bottom:1px solid #e3e8f2}.su-card th{font-size:13px;color:#5f6d83}
 .su-pager{display:flex;gap:14px;margin-top:12px}.tg-portal .tg-main a{color:var(--brand)}
-
-.nav-nexus{
-    display: block;
-    position: relative;
-    scale: 0.55;
-    transform-origin: left center;
-    color: #dbe4f5;
-}
