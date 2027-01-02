@@ -2,6 +2,7 @@ import physics9 from "./QuestionBank/Class9th/physics";
 import physics10 from "./QuestionBank/Class10th/physics";
 import chemistry10 from "./QuestionBank/Class10th/Chemistry";
 import chemistryClass9 from "./QuestionBank/Class9th/chemistry";
+import english10 from "./QuestionBank/Class10th/English";
 
 const TYPES = { mcq: "MCQ", short: "Short", long: "Long" };
 
@@ -100,4 +101,23 @@ export const BANK = {
     "Biochemistry",
     "Polymers",
   ], 14),
+
+    "10|English": load(
+    english10.map((q) => ({ ...q, chapter: Number(q.chapter) || 10 })),
+    10,
+    "English",
+    [
+      "Hazrat Muhammad ﷺ and His Reforms",        // 1
+      "Poem: My Beloved Pakistan",                // 2
+      "English and Digital Globalization",        // 3
+      "Unit 4 - Ommitted",                                   // 4 (not in these papers)
+      "The Happy Prince",                         // 5
+      "Drug Abuse",                               // 6
+      "Unit 7 - Ommitted",                                   // 7 (not in these papers)
+      "Environment and Pollution",                // 8
+      "Poem: The Road Not Taken",                 // 9
+      "Grammar and Composition",                  // 10
+    ],
+    1
+  ),
 };
