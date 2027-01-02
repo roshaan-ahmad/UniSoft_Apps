@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePapers } from "./components/usePapers";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -96,7 +97,7 @@ function TestGenerator({ user, initialPaper, onEvent }) {
   const [notice, setNotice] = useState("");
   const [generated, setGenerated] = useState(false);
   const [myBank, saveBank] = useStored("tg-bank");
-  const [papers, savePapers] = useStored("tg-papers");
+  const [papers, savePapers] = usePapers();
   const [theme, setTheme] = useStored("tg-theme");
   const dark = theme[0] === "dark";
   const [showKey, setShowKey] = useState(false);
@@ -105,6 +106,8 @@ function TestGenerator({ user, initialPaper, onEvent }) {
   const subjects = (SUBJECTS_BY_CLASS[config.className] || []).filter(
     (s) => user.role !== "teacher" || user.subjects.includes(s),
   );
+  const classes = CLASSES.filter((c) => user.role !== "teacher" || !user.classes || user.classes.includes(c));
+useEffect(() => { if (classes.length && !classes.includes(config.className)) setClass(classes[0]); }, [classes.join(), config.className]);
   useEffect(() => {
     if (initialPaper) openPaper(initialPaper);
   }, []);
@@ -293,7 +296,7 @@ function TestGenerator({ user, initialPaper, onEvent }) {
     };
     setNotice(
       savePapers([paper, ...papers])
-        ? "Paper saved in this browser."
+        ? "Paper saved."
         : "Could not save. Storage is full; try a smaller logo.",
     );
   }
@@ -460,7 +463,7 @@ function TestGenerator({ user, initialPaper, onEvent }) {
                       icon={<BookOpen size={21} />}
                     />
                     <div className="tg-choice-row tg-class-grid">
-                      {CLASSES.map((c) => (
+                      {!classes.length && <p>No class is assigned to you. Ask your school admin.</p>}{classes.map((c) => (
                         <button
                           key={c}
                           className={`tg-choice-card ${config.className === c ? "selected" : ""}`}

@@ -1,6 +1,6 @@
 import { auth } from "../../../../suite/auth";
 import { db } from "../../../../suite/db";
-import { User, School, Paper } from "../../../../suite/models.mjs";
+import { User, School, Paper, AuditLog } from "../../../../suite/models.mjs";
 import { canSignIn, planActive } from "../../../../suite/rules.mjs";
 
 async function context() {
@@ -22,7 +22,9 @@ export async function GET() {
   const c = await context();
   if (!c) return denied();
   const list = await Paper.find(c.scope).sort({ key: -1 }).limit(200).lean();
-  const user = { id: String(c.user._id), role: c.user.role, name: c.user.name, email: c.user.email, subjects: c.user.subjects || [], classes: c.user.classes || [] };
+  const user = { id: String(c.user._id), role: c.user.role, name: c.user.name, email: c.user.email, subjects: c.user.subjects || [], classes: c.user.classes || [],
+    generated: await AuditLog.countDocuments({ ...(c.user.role === "superadmin" ? {} : { adminId: c.adminId }), ...(c.user.role === "teacher" ? { actorId: c.user._id } : {}), action: "generate" }),
+    members: await User.countDocuments(c.user.role === "superadmin" ? {} : { adminId: c.adminId }) };
   return Response.json({ user, papers: list.map((p) => ({ ...p.data, id: p.key, ownerId: String(p.ownerId) })) });
 }
 export async function POST(request) {

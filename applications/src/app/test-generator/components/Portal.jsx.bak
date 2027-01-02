@@ -1,4 +1,5 @@
 "use client";
+import { usePapers } from "./usePapers";
 import { useEffect, useRef, useState } from "react";
 import { FileCheck2, Sparkles, Activity } from "lucide-react";
 import { PaperPreview } from "./PaperPreview";
@@ -7,21 +8,6 @@ import { CLASSES, SUBJECTS, SAMPLE_QUESTIONS } from "../question-patterns";
 import { LoginBrand } from "./LoginBrand";
 import { PaperCard } from "./PaperCard";
 import { PaperGallery } from "./PaperGallery";
-
-
-// import add karein
-import { usePapers } from "./usePapers";
-// useStored("tg-papers") wali line
-// const user = ... wali line ke shuru mein
-const user = dbUser || db.users.find((u) => u.id === db.session && isActive(db.users, u));
-// const peers = ... ke shuru mein
-const peers = dbUser ? papers.map((p) => p.ownerId) : db.users.filter(/* purana code */).map((u) => u.id);
-// auto-delete wale effect mein (zaroori)
-const all = db && !dbUser && read("tg-papers");
-// const tabs = ... wali line
-const tabs = ["dashboard", "gallery", ...(isStudent ? [] : ["generator"]), ...(isAdmin && !dbUser ? ["users"] : []), ...(dbUser ? [] : ["profile"])];
-// Log out button ke onClick mein sab se pehle
-if (dbUser) return window.location.assign("/api/auth/signout");
 
 import {
   LayoutDashboard,
@@ -190,7 +176,7 @@ export function Portal({ Generator }) {
   }, []);
 
   useEffect(() => {
-    const all = db && read("tg-papers");
+    const all = db && !dbUser && read("tg-papers");
     if (!all) return;
     const now = Date.now();
     savePapers(
@@ -234,9 +220,9 @@ export function Portal({ Generator }) {
   }, [db]);
 
   if (!db) return <p className="tg-portal">Loading…</p>;
-  const user = db.users.find(
-    (u) => u.id === db.session && isActive(db.users, u),
-  );
+  const user =
+    dbUser ||
+    db.users.find((u) => u.id === db.session && isActive(db.users, u));
   const log = (action) =>
     commit((d) => ({
       ...d,
@@ -489,17 +475,15 @@ export function Portal({ Generator }) {
       <main className="tg-portal tg-auth">
         <LoginBrand />
         <section className="tg-auth-panel">
-          <h2 className="tg-welcome">
-            <header className="tg-brand-title">
-              <h2 aria-label="NEXUS">
-                N<i>.</i>E<i>.</i>X<i>.</i>U<i>.</i>S
-              </h2>
-              <p>
-                <b>N</b>etwork for <b>E</b>ducation, e<b>X</b>ams &amp; <b>U</b>
-                nified <b>S</b>ervices
-              </p>
-            </header>
-          </h2>
+          <header className="tg-brand-title">
+            <h2 aria-label="NEXUS">
+              N<i>.</i>E<i>.</i>X<i>.</i>U<i>.</i>S
+            </h2>
+            <p>
+              <b>N</b>etwork for <b>E</b>ducation, e<b>X</b>ams &amp; <b>U</b>
+              nified <b>S</b>ervices
+            </p>
+          </header>
           <div className="tg-login-card">
             <div className="tg-tabs">
               {[
@@ -581,14 +565,16 @@ export function Portal({ Generator }) {
 
   const isAdmin = user.role === "admin" || user.role === "superadmin";
   const isStudent = user.role === "student";
-  const peers = db.users
-    .filter(
-      (u) =>
-        user.role === "superadmin" ||
-        u.id === user.id ||
-        (school && u.adminId === school.id),
-    )
-    .map((u) => u.id);
+  const peers = dbUser
+    ? papers.map((p) => p.ownerId)
+    : db.users
+        .filter(
+          (u) =>
+            user.role === "superadmin" ||
+            u.id === user.id ||
+            (school && u.adminId === school.id),
+        )
+        .map((u) => u.id);
   const mine = papers.filter(
     (p) =>
       user.role === "superadmin" ||
@@ -672,12 +658,12 @@ export function Portal({ Generator }) {
     setView(to);
   };
   const tabs = [
-    "dashboard",
-    "gallery",
-    ...(isStudent ? [] : ["generator"]),
-    ...(isAdmin ? ["users"] : []),
-    "profile",
-  ];
+  "dashboard",
+  "gallery",
+  ...(isStudent ? [] : ["generator"]),
+  ...(isAdmin && !dbUser ? ["users"] : []),
+  "profile",
+];
   const stats = [
     [mine.length, isStudent ? "Papers for you" : "Saved papers"],
     ...(isStudent
@@ -731,7 +717,7 @@ export function Portal({ Generator }) {
       <nav className="tg-portal-nav">
         <b className="tg-logo">
           <img src="/logo.jpeg" alt="" />
-        <span className="tg-nav-text">
+          <span className="tg-nav-text">
             <header
               className="tg-brand-title nav-nexus"
               style={{ color: "#dbe4f5" }}
@@ -740,10 +726,10 @@ export function Portal({ Generator }) {
                 N<i>.</i>E<i>.</i>X<i>.</i>U<i>.</i>S
               </h2>
               <p style={{ color: "#dbe4f5" }}>
-                <b id="symbols">N</b>etwork for &nbsp; 
-                <b id="symbols">E</b>ducation, 
-                e<b id="symbols">X</b>ams &amp; &nbsp;
-                <b id="symbols">U</b>nified,  &nbsp;
+                <b id="symbols">N</b>etwork for &nbsp;
+                <b id="symbols">E</b>ducation, e<b id="symbols">X</b>ams &amp;
+                &nbsp;
+                <b id="symbols">U</b>nified, &nbsp;
                 <b id="symbols">S</b>ervices
               </p>
             </header>
@@ -767,6 +753,8 @@ export function Portal({ Generator }) {
             key={t}
             aria-current={view === t}
             onClick={() => {
+              if (t === "profile" && dbUser)
+                return window.location.assign("/suite/profile");
               setError("");
               open(null, t);
             }}
@@ -800,6 +788,7 @@ export function Portal({ Generator }) {
         <ThemePicker />
         <button
           onClick={() => {
+            if (dbUser) return window.location.assign("/api/auth/signout");
             commit((d) => ({ ...d, session: null }));
             setView("dashboard");
             setError("");

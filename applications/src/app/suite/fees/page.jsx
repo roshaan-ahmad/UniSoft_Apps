@@ -34,6 +34,15 @@ async function pay(data) {
   await Payment.create({ ...ctx.scope, challanId: id, amount, method: "cash", createdBy: ctx.user._id });
   back("ok=Payment recorded");
 }
+async function adjust(data) {
+  "use server";
+  const ctx = await writer(["admin", "accountant"]);
+  const id = String(data.get("id")), total = toPaisa(data.get("total"));
+  // The new amount can never be less than what is already paid
+  if (!total || !mongoose.isValidObjectId(id) || !(await Challan.findOneAndUpdate({ _id: id, ...ctx.scope, "void.at": null, paid: { $lte: total } }, { total }))) back("error=Amount cannot be less than what is already paid");
+  await AuditLog.create({ ...ctx.scope, actorId: ctx.user._id, action: `fee changed to ${total}`, entity: "Challan", entityId: id });
+  back("ok=Fee updated for this student");
+}
 async function voidChallan(data) {
   "use server";
   const ctx = await writer(["admin"]);
@@ -65,7 +74,7 @@ export default async function Page({ searchParams }) {
         <label>Due date<input type="date" name="dueDate" required /></label><button>Generate</button></form></Popup>}</div>
     {list.length ? <div className="su-card"><table><thead><tr><th>Student</th><th>Fee</th><th>Due</th><th>Total</th><th>Balance</th><th /></tr></thead><tbody>{list.map((c) => { const s = students.find((x) => String(x._id) === String(c.studentId)); const due = c.total - c.paid; return <tr key={String(c._id)}>
       <td>{s?.name} <small>{s?.admissionNo}</small></td><td>{c.type}, {c.period}</td><td>{c.dueDate}</td><td>{pkr(c.total)}</td><td>{c.void?.at ? "Void" : pkr(due)}</td>
-      <td>{canWrite && !c.void?.at && due > 0 && <form action={pay} className="tg-filters" key={c.paid}><input type="hidden" name="id" value={String(c._id)} /><input name="amount" defaultValue={due / 100} aria-label="Amount" size={7} /><button>Receive</button></form>}
+      <td>{canWrite && !c.void?.at && <form action={adjust} className="tg-filters" key={`t${c.total}`}><input type="hidden" name="id" value={String(c._id)} /><input name="total" defaultValue={c.total / 100} aria-label="Fee for this student" size={7} /><button>Change fee</button></form>}{canWrite && !c.void?.at && due > 0 && <form action={pay} className="tg-filters" key={c.paid}><input type="hidden" name="id" value={String(c._id)} /><input name="amount" defaultValue={due / 100} aria-label="Amount" size={7} /><button>Receive</button></form>}
         {canWrite && ctx.user.role === "admin" && !c.void?.at && c.paid === 0 && <form action={voidChallan} className="tg-filters"><input type="hidden" name="id" value={String(c._id)} /><input name="reason" placeholder="Void reason" aria-label="Void reason" required /><button>Void</button></form>}</td></tr>; })}</tbody></table></div> : <p>No challans here.</p>}
     <nav className="su-pager">{page > 1 && <a href={`?status=${params.status || "pending"}&page=${page - 1}`}>Previous</a>}{list.length === 30 && <a href={`?status=${params.status || "pending"}&page=${page + 1}`}>Next</a>}</nav>
   </Shell>;

@@ -21,3 +21,31 @@
 .su-assign{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;border:1px solid #cbd5e3;border-radius:10px;padding:8px 14px}.tg-portal .su-assign label{display:flex;align-items:center;gap:6px;font-weight:500}
 .su-pick{display:flex;gap:8px;margin-left:auto}.su-pick select{font:inherit;padding:9px 34px 9px 12px;border:1px solid #cbd5e3;border-radius:10px}
 .tg-modal{max-height:90dvh;overflow-y:auto}
+/* Top tools and notifications */
+.nx-tools{display:flex;gap:10px;align-items:center;margin-left:auto}.nx-tools .su-pick{margin:0}
+.nx-bell{position:relative}.tg-portal .nx-bell>button{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:#fff;border:1px solid #d5deed;color:#17243a}
+.nx-bell>button b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#d92d20;color:#fff;font:700 11px/20px system-ui}
+.nx-drop{position:absolute;right:0;top:52px;z-index:40;width:min(340px,86vw);max-height:420px;overflow-y:auto;background:#fff;border:1px solid #d5deed;border-radius:16px;box-shadow:0 20px 50px #10204033}
+.nx-drop header{padding:12px 16px;font-weight:700;border-bottom:1px solid #e3e8f2;color:#17243a}.nx-drop p{padding:18px;margin:0}
+.tg-portal .tg-main .nx-drop a{display:flex;gap:12px;padding:12px 16px;text-decoration:none;color:#17243a;border-bottom:1px solid #eef1f6}.tg-portal .tg-main .nx-drop a:hover{background:#f3f6fb}
+.nx-drop i{flex:none;width:10px;height:10px;margin-top:6px;border-radius:50%}.nx-drop span{display:grid}.nx-drop small{color:#5f6d83}
+.nx-drop i.amber{background:#d98e04}.nx-drop i.red{background:#d92d20}.nx-drop i.blue{background:#2b6cd4}
+/* Approvals */
+.nx-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.tg-portal .tg-main .nx-tabs a{display:grid;gap:4px;padding:16px 18px;background:#fff;border:2px solid #e3e8f2;border-radius:16px;text-decoration:none;color:#44506a;font-weight:600}
+.tg-portal .tg-main .nx-tabs a[aria-current=page]{border-color:var(--brand);box-shadow:0 10px 26px #1020401a}
+.nx-tabs strong{font-size:32px;line-height:1.1}.nx-tabs .amber{color:#a86b00}.nx-tabs .red{color:#b42318}.nx-tabs .blue{color:#2b55a0}
+.nx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.nx-card,.su-school{background:#fff;border:1px solid #e3e8f2;border-radius:20px;box-shadow:0 8px 28px #10204012;transition:transform .2s,box-shadow .2s}
+.nx-card:hover,.su-school:hover{transform:translateY(-3px);box-shadow:0 16px 36px #10204021}
+.nx-card{display:grid;align-content:start;gap:4px;padding:20px;border-top:5px solid #d98e04}.nx-card.red{border-top-color:#d92d20}
+.nx-card header{display:flex;gap:12px;align-items:center;margin-bottom:8px}.nx-card header img{width:52px;height:52px;border-radius:50%;object-fit:contain;background:#fff;border:2px solid #e3e8f2}.nx-card header div{display:grid;min-width:0}.nx-card small{color:#5f6d83;overflow-wrap:anywhere}
+.nx-card p{margin:8px 0;font-size:13px;color:#5f6d83}.nx-card footer{display:flex;gap:10px;margin-top:10px}.nx-card footer>button{flex:1}
+.su-school{padding:20px;border-top:5px solid var(--brand)}
+.tg-portal .tg-main a.nx-alert{display:block;margin-bottom:18px;padding:14px 18px;border-radius:14px;background:#fff4d6;border:1px solid #f0d48a;color:#6b4e00;text-decoration:none;font-weight:600}
+.nx-empty{padding:30px;text-align:center;background:#fff;border:1px dashed #cbd5e3;border-radius:16px}
+.tg-portal .tg-main a.nx-link{display:grid;color:#17243a;text-decoration:none}.nx-link.nx-card{border-top-color:var(--brand)}
+.tg-portal .tg-main .su-actions a[aria-current=page]{background:var(--brand);border-color:var(--brand);color:#fff}
+.su-face{width:64px;height:64px;border-radius:50%;object-fit:cover;vertical-align:middle}
+.nx-card.nx-notice{border-top-color:var(--brand);overflow:hidden}.tg-portal .nx-notice h3{margin:4px 0}.nx-notice p{white-space:pre-line;font-size:14px}.nx-pic{width:calc(100% + 40px);margin:-20px -20px 8px;aspect-ratio:16/9;object-fit:cover}
+.su-form textarea{font:inherit;padding:10px;border:1px solid #cbd5e3;border-radius:10px;width:100%;box-sizing:border-box}

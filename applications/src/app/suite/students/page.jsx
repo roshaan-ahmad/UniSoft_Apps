@@ -5,6 +5,8 @@ import { requireUser } from "../../../suite/guard";
 import { studentQuery } from "../../../suite/students";
 import { Student, ClassRoom, AuditLog } from "../../../suite/models.mjs";
 import { Popup } from "../Popup";
+import { picture } from "../../../suite/image";
+import { Notifications } from "../Notifications";
 import { SuiteNav } from "../SuiteNav";
 
 const STAFF = ["superadmin", "admin", "accountant", "teacher"];
@@ -20,6 +22,9 @@ async function saveStudent(data) {
   if (!get("name") || !get("admissionNo")) fail("Name and admission number are required.");
   if (!mongoose.isValidObjectId(classId) || !(await ClassRoom.exists({ _id: classId, ...scope }))) fail("Choose a class of your school.");
   const fields = { name: get("name"), admissionNo: get("admissionNo"), dob: get("dob") || null, rollNo: get("rollNo"), classId, status: get("status") === "left" ? "left" : "active", guardian: { name: get("guardian"), phone: get("phone"), relation: get("relation") } };
+  const photo = await picture(data.get("photo"));
+  if (photo === false) fail("Photo must be PNG, JPG or WebP under 300 KB.");
+  if (photo) fields.photo = photo;
   let saved;
   try {
     saved = id ? await Student.findOneAndUpdate({ _id: id, ...scope }, fields, { new: true, runValidators: true })
@@ -59,9 +64,9 @@ export default async function Students({ searchParams }) {
     <label>Class<select name="classId" defaultValue={String(edit?.classId || "")} required><option value="">Choose</option>{options}</select></label>
     {input("guardian", "Guardian name", edit?.guardian?.name)}{input("phone", "Guardian phone", edit?.guardian?.phone, { type: "tel" })}{input("relation", "Relation", edit?.guardian?.relation)}
     <label>Status<select name="status" defaultValue={edit?.status || "active"}><option value="active">Active</option><option value="left">Left</option></select></label>
-    <button>{edit ? "Save changes" : "Admit student"}</button></form>;
+    <label>Photo<input type="file" name="photo" accept="image/png,image/jpeg,image/webp" /></label><button>{edit ? "Save changes" : "Admit student"}</button></form>;
   return <main className="tg-portal tg-app"><SuiteNav active="Students" role={ctx.user.superadmin ? undefined : ctx.user.role} /><div className="tg-main">
-    <div className="tg-head"><h2>Students</h2><span>{ctx.school?.name || "All schools"}</span>
+    <div className="tg-head"><Notifications ctx={ctx} /><h2>Students</h2><span>{ctx.school?.name || "All schools"}</span>
       {ctx.canWrite && <>
         <Popup key={`class-${classes.length}`} label="+ Add class" title="Add class"><form action={addClass} className="su-form"><input name="name" placeholder="Class (9)" aria-label="Class" required /><input name="section" placeholder="Section (A)" aria-label="Section" /><input name="session" placeholder="Session (2026-27)" aria-label="Session" required /><button>Add class</button></form></Popup>
         <Popup key={edit ? String(edit._id) : `new-${count}`} label="+ New admission" title={edit ? "Edit student" : "New admission"} defaultOpen={Boolean(edit)} closeHref={edit ? "/suite/students" : undefined}>{form}</Popup></>}</div>
@@ -71,7 +76,7 @@ export default async function Students({ searchParams }) {
       <select name="status" defaultValue={params.status || "active"} aria-label="Status"><option value="active">Active</option><option value="left">Left</option><option value="all">All</option></select>
       <button>Filter</button><a href={`/suite/students/export${link({})}`}>Export CSV</a></form>
     {list.length ? <div className="su-card"><table><thead><tr><th>Adm no</th><th>Name</th><th>Class</th><th>Guardian</th><th>Status</th><th /></tr></thead><tbody>
-      {list.map((s) => <tr key={String(s._id)}><td>{s.admissionNo}</td><td>{s.name}</td><td>{className(s.classId)}</td><td>{s.guardian?.name} {s.guardian?.phone}</td><td><span className={s.status === "active" ? "tg-status on" : "tg-status"}>{s.status}</span></td><td>{ctx.canWrite && <Link href={link({ edit: String(s._id) })}>Edit</Link>}</td></tr>)}
+      {list.map((s) => <tr key={String(s._id)}><td>{s.admissionNo}</td><td><img className="su-mini" src={s.photo || "/logo.jpeg"} alt="" />{s.name}</td><td>{className(s.classId)}</td><td>{s.guardian?.name} {s.guardian?.phone}</td><td><span className={s.status === "active" ? "tg-status on" : "tg-status"}>{s.status}</span></td><td>{ctx.canWrite && <Link href={link({ edit: String(s._id) })}>Edit</Link>}</td></tr>)}
     </tbody></table></div> : <p>No students found.</p>}
     <nav className="su-pager">{page > 1 && <Link href={link({ page: page - 1 })}>Previous</Link>}<span>Page {page} of {pages} · {count} students</span>{page < pages && <Link href={link({ page: page + 1 })}>Next</Link>}</nav>
   </div></main>;

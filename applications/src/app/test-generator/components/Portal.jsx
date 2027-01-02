@@ -223,6 +223,10 @@ export function Portal({ Generator }) {
   const user =
     dbUser ||
     db.users.find((u) => u.id === db.session && isActive(db.users, u));
+  const track = (action) => {
+    if (dbUser && action.startsWith("Generated")) fetch("/api/suite/generated", { method: "POST" }).then(() => window.dispatchEvent(new Event("papers-changed")));
+    log(action);
+  };
   const log = (action) =>
     commit((d) => ({
       ...d,
@@ -670,12 +674,12 @@ export function Portal({ Generator }) {
       ? []
       : [
           [
-            history.filter((h) => h.action.startsWith("Generated")).length,
+            dbUser ? dbUser.generated : history.filter((h) => h.action.startsWith("Generated")).length,
             "Generated papers",
           ],
         ]),
     [days, "Plan days left of 365"],
-    ...(isAdmin ? [[people.length, "Users"]] : []),
+    ...(isAdmin ? [[dbUser ? dbUser.members : people.length, "Users"]] : []),
   ];
 
   const change = (p, patch) =>
@@ -1255,7 +1259,7 @@ export function Portal({ Generator }) {
             <Generator
               user={{ ...user, peers }}
               initialPaper={paper}
-              onEvent={log}
+              onEvent={track}
             />
           ) : (
             <p>Renew the plan to generate papers.</p>

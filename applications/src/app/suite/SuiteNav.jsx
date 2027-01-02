@@ -38,6 +38,7 @@ const LINKS = [
   ["/test-generator", "Test Generator", FileText, ALL],
   ["/suite/manage", "Manage", UsersRound, ["admin"]],
   ["/suite/profile", "Profile", UsersRound, ["superadmin", "admin", "accountant", "teacher"]],
+  ["/suite/approvals", "Approvals", CalendarCheck, ["superadmin", "admin"]],
 ];
 
 export function SuiteNav({ active, role }) {

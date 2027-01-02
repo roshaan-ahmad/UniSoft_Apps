@@ -70,7 +70,7 @@ export default async function Page({ searchParams }) {
     <label>School name (new admin only)<input name="school" placeholder="e.g. Al Muflihoon" /></label>
     <Assign user={u} /><button>Save</button></form>;
   return <Shell ctx={ctx} active="Schools" params={params}>
-    {pending.length > 0 && <><h3>Payments to verify</h3><div className="su-card"><table><tbody>{pending.map((p) => <tr key={String(p._id)}><td>{schoolOf(p.adminId)}</td><td>{p.method}</td><td>{p.reference}</td><td>{p.amount}</td><td>{["approve", "reject"].map((op) => <form key={op} action={act} style={{ display: "inline" }}>{hidden(op, p._id)}<button>{op}</button></form>)}</td></tr>)}</tbody></table></div></>}
+    {pending.length > 0 && <a className="nx-alert" href="/suite/approvals"><b>{pending.length}</b> payment{pending.length > 1 ? "s" : ""} waiting for approval. Review now →</a>}
     <div className="su-schools">{schools.map((s) => <article key={String(s._id)} className="su-box su-school">
       <header><img src={s.logo || "/logo.jpeg"} alt={`${s.name} logo`} /><div><strong>{s.name}</strong><br /><span className={s.verified ? "su-ok" : "su-no"}>{s.verified ? "Verified" : "Not verified"}</span></div></header>
       <div className="su-line"><span>Users</span><b>{users.filter((u) => String(u.adminId) === String(s.adminId)).length}</b></div><div className="su-line"><span>Plan ends</span><b>{s.planEnd?.toLocaleDateString()}</b></div>

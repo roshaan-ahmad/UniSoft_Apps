@@ -4,9 +4,11 @@ import { studentQuery } from "../../../suite/students";
 import * as M from "../../../suite/models.mjs";
 import { pkr, today } from "../../../suite/rules.mjs";
 import { Shell } from "../Shell";
+import { Platform } from "./Platform";
 
 export default async function Dashboard({ searchParams }) {
   const ctx = await requireUser(["superadmin", "admin", "accountant", "teacher"]);
+  if (ctx.user.role === "superadmin") return <Platform ctx={ctx} params={await searchParams} />;
   const { where, classes } = await studentQuery(ctx, { status: "all" });
   const money = ctx.user.role !== "teacher", date = today(), month = date.slice(0, 7);
   const students = await M.Student.find(where, "name status").lean();
