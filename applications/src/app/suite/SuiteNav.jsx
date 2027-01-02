@@ -26,7 +26,7 @@ const ALL = ["superadmin", "admin", "accountant", "teacher"],
 const LINKS = [
   ["/suite/approvals", "Approvals", CalendarCheck, ["superadmin", "admin"]],
   ["/suite/attendance", "Attendance", CalendarCheck, ALL],
-  ["/suite/billing", "Billing", Wallet, ["superadmin", "admin"]],
+  ["/suite/billing", "Billing", Wallet, MONEY],
   ["/suite/dashboard", "Dashboard", LayoutDashboard, ALL],
   ["/suite/records/events", "Events", CalendarDays, ALL],
   ["/suite/records/expenses", "Expenses", Receipt, MONEY],
