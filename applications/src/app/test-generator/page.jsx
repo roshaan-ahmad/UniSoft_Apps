@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loader } from "./components/Loader";
 import { usePapers } from "./components/usePapers";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -86,7 +87,7 @@ const INITIAL = {
 };
 
 export default function Page() {
-  return <Portal Generator={TestGenerator} />;
+  return <><Loader /><Portal Generator={TestGenerator} /></>;
 }
 
 function TestGenerator({ user, initialPaper, onEvent }) {

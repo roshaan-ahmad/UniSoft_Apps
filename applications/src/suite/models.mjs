@@ -3,7 +3,12 @@ import { ROLES } from "./rules.mjs";
 const { Schema, models, model } = mongoose;
 const id = { type: Schema.Types.ObjectId, index: true };
 const make = (name, fields, unique) => {
-  if (models[name]) return models[name];
+  // In dev the old model stays cached, so rebuild it when a field has been added (otherwise new fields are silently dropped)
+  if (models[name]) {
+    const old = models[name].schema;
+    if (Object.keys(fields).every((k) => old.path(k) || old.nested[k])) return models[name];
+    mongoose.deleteModel(name);
+  }
   const s = new Schema({ ...fields, createdBy: id }, { timestamps: true });
   if (unique) s.index(unique, { unique: true });
   return model(name, s);

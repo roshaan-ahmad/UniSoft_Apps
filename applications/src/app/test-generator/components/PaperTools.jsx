@@ -309,6 +309,11 @@ export function ThemePicker() {
   const [saved, save] = useStored("tg-accent");
   const [surface, saveSurface] = useStored("tg-surface");
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const closeTheme = (e) => { if (e.key === "Escape" || (e.type === "pointerdown" && !e.target.closest(".tg-theme-box"))) setOpen(false); };
+    document.addEventListener("pointerdown", closeTheme); document.addEventListener("keydown", closeTheme);
+    return () => { document.removeEventListener("pointerdown", closeTheme); document.removeEventListener("keydown", closeTheme); };
+  }, []);
   const color = COLORS[saved[0]] ? saved[0] : "blue";
   const page = surface[0] || SURFACES.gray;
   useEffect(() => {

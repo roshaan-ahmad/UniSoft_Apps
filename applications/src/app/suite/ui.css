@@ -49,3 +49,14 @@
 .su-face{width:64px;height:64px;border-radius:50%;object-fit:cover;vertical-align:middle}
 .nx-card.nx-notice{border-top-color:var(--brand);overflow:hidden}.tg-portal .nx-notice h3{margin:4px 0}.nx-notice p{white-space:pre-line;font-size:14px}.nx-pic{width:calc(100% + 40px);margin:-20px -20px 8px;aspect-ratio:16/9;object-fit:cover}
 .su-form textarea{font:inherit;padding:10px;border:1px solid #cbd5e3;border-radius:10px;width:100%;box-sizing:border-box}
+/* Toolbars, popups, notices, join */
+.nx-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}.nx-bar .tg-filters{margin:0 auto 0 0}.nx-bar>button{height:44px}
+.tg-portal .tg-modal{width:min(560px,calc(100% - 24px))}.tg-modal .su-form{grid-template-columns:repeat(2,minmax(0,1fr))}.tg-portal .tg-modal .su-form>button{grid-column:1/-1;padding:12px}
+.tg-portal .su-form.nx-one{grid-template-columns:1fr}.tg-portal .su-form input[type=file]{border:2px dashed #b8c4da;background:#f8fafd;padding:14px;cursor:pointer}
+.su-card td{vertical-align:middle}.nx-nowrap{white-space:nowrap}.su-cell button{padding:8px 14px!important;font-size:13px}.nx-card footer{flex-wrap:wrap}.nx-card.nx-ok{border-top-color:var(--brand)}
+.tg-portal .nx-notice>.nx-open{display:grid;gap:8px;text-align:left;border:0;background:none;padding:0;color:#17243a}.nx-open strong{font-size:18px}.nx-open span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#5f6d83}.nx-open em{font-style:normal;font-weight:700;color:var(--brand)}
+.nx-full{width:100%;max-height:55vh;object-fit:contain;border-radius:12px;background:#f3f5f9;margin-bottom:10px}.nx-text{white-space:pre-line;line-height:1.7}
+.tg-portal a.nx-join{display:grid;gap:2px;margin-top:10px;padding:12px;text-align:center;text-decoration:none;border:1px dashed #b8c4da;border-radius:12px;color:#5f6d83;font-size:13px}.tg-portal a.nx-join strong{color:var(--brand);font-size:15px}
+.tg-portal .tg-auth-form.nx-one{grid-template-columns:1fr}.nx-one>label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.nx-roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0!important;padding:0!important}.nx-roles label{display:flex;gap:8px;align-items:center;padding:10px;border:1px solid #cbd5e3;border-radius:10px;cursor:pointer}.nx-roles label:has(:checked){border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,#fff)}.tg-portal .nx-roles input{width:auto!important}
+@media(max-width:560px){.tg-modal .su-form{grid-template-columns:1fr}}

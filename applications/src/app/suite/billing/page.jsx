@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "../../../suite/guard";
 import { School, PayRequest } from "../../../suite/models.mjs";
 import { Shell } from "../Shell";
+import { CopyButton } from "./CopyButton";
 
 const METHODS = ["JazzCash", "Easypaisa", "Meezan Bank", "SadaPay"];
 const price = () => Number(process.env.PLAN_PRICE_USD_CENTS) || 0;
@@ -28,7 +29,8 @@ async function card() {
 
 export default async function Page({ searchParams }) {
   const ctx = await requireUser(["admin"]);
-  if (ctx.user.superadmin) redirect("/suite/admin");
+  // Billing belongs to a school owner. Super Admin reviews payments in Approvals.
+  if (ctx.user.superadmin || ctx.user.role === "superadmin") redirect("/suite/approvals");
   const params = await searchParams, adminId = ctx.user._id;
   if (params.session_id && /^cs_\w+$/.test(params.session_id) && process.env.STRIPE_SECRET_KEY) {
     const s = await stripe(`checkout/sessions/${params.session_id}`);
@@ -43,13 +45,21 @@ export default async function Page({ searchParams }) {
   }
   const history = await PayRequest.find({ adminId }).sort({ createdAt: -1 }).lean();
   const school = await School.findOne({ adminId }).lean();
+  // Numbers come from PAY_INSTRUCTIONS in .env.local
+  const text = process.env.PAY_INSTRUCTIONS || "";
+  const accounts = METHODS.map((m) => [m, text.match(new RegExp(`${m.split(" ")[0]}\\s*:\\s*([+\\d][\\d \\-]{6,}\\d)`, "i"))?.[1]]).filter(([, n]) => n);
   return <Shell ctx={{ ...ctx, school }} active="Billing" params={params}>
-    <p>{school?.verified ? `Verified. Plan ends ${school.planEnd?.toLocaleDateString()}.` : "Not verified."}</p>
-    {process.env.STRIPE_SECRET_KEY && price() > 0 && <form action={card}><button className="su-primary">Pay USD {price() / 100} by card (Stripe)</button></form>}
-    <h3>JazzCash, Easypaisa, Meezan Bank or SadaPay</h3>
-    <p style={{ whiteSpace: "pre-line" }}>{process.env.PAY_INSTRUCTIONS || "Contact UniSoft for account details."}</p>
-    <form action={manual} className="su-form"><label>Method<select name="method">{METHODS.map((m) => <option key={m}>{m}</option>)}</select></label>
-      <label>Transaction ID<input name="reference" required /></label><label>Amount paid<input name="amount" required /></label><button>Submit for verification</button></form>
-    <div className="su-card"><table><tbody>{history.map((h) => <tr key={String(h._id)}><td>{h.method}</td><td>{h.reference}</td><td>{h.amount}</td><td>{h.status}</td></tr>)}</tbody></table></div>
+    <div className={`bl-status ${school?.verified ? "ok" : ""}`}><div><strong>{school?.verified ? "Your school is verified" : "Your school is not verified yet"}</strong><br /><span>{school?.verified ? `Plan ends ${school.planEnd?.toLocaleDateString()}` : "Pay, then submit the transaction ID below."}</span></div>
+      {process.env.STRIPE_SECRET_KEY && price() > 0 && <form action={card}><button className="su-primary">Pay USD {price() / 100} by card</button></form>}</div>
+    <div className="bl-grid">
+      <section className="bl-box"><h3>1. Send the payment</h3>
+        {accounts.map(([m, n]) => <div className="bl-account" key={m}><div><small>{m}</small><strong>{n}</strong></div><CopyButton value={n} /></div>)}
+        {!accounts.length && <p>{text || "Contact UniSoft for account details."}</p>}
+        <div className="bl-qr"><img src="/meezan-qr.jpeg" alt="Meezan Bank QR code, Roshaan Ahmad, account ending 3408" /><small>Scan with your banking app to pay Meezan Bank</small></div></section>
+      <section className="bl-box"><h3>2. Submit for verification</h3>
+        <form action={manual} className="su-form"><label>Method<select name="method">{METHODS.map((m) => <option key={m}>{m}</option>)}</select></label>
+          <label>Transaction ID<input name="reference" placeholder="From your payment receipt" required /></label><label>Amount paid (PKR)<input name="amount" inputMode="decimal" required /></label><button>Submit for verification</button></form></section></div>
+    <h3>Payment history</h3>
+    {history.length ? <div className="su-card"><table><thead><tr><th>Method</th><th>Transaction ID</th><th>Amount</th><th>Status</th></tr></thead><tbody>{history.map((h) => <tr key={String(h._id)}><td>{h.method}</td><td>{h.reference}</td><td>{h.amount}</td><td className={h.status === "approved" ? "su-ok" : "su-no"}>{h.status}</td></tr>)}</tbody></table></div> : <p className="nx-empty">No payments yet.</p>}
   </Shell>;
 }

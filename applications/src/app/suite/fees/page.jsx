@@ -37,19 +37,18 @@ async function pay(data) {
 async function adjust(data) {
   "use server";
   const ctx = await writer(["admin", "accountant"]);
-  const id = String(data.get("id")), total = toPaisa(data.get("total"));
-  // The new amount can never be less than what is already paid
-  if (!total || !mongoose.isValidObjectId(id) || !(await Challan.findOneAndUpdate({ _id: id, ...ctx.scope, "void.at": null, paid: { $lte: total } }, { total }))) back("error=Amount cannot be less than what is already paid");
-  await AuditLog.create({ ...ctx.scope, actorId: ctx.user._id, action: `fee changed to ${total}`, entity: "Challan", entityId: id });
-  back("ok=Fee updated for this student");
+  const id = String(data.get("id")), total = toPaisa(data.get("total")), dueDate = String(data.get("dueDate"));
+  if (!total || !mongoose.isValidObjectId(id) || !(await Challan.findOneAndUpdate({ _id: id, ...ctx.scope, "void.at": null, paid: { $lte: total } }, { total, dueDate }))) back("error=Amount cannot be less than what is already paid");
+  await AuditLog.create({ ...ctx.scope, actorId: ctx.user._id, action: `challan set to ${total}`, entity: "Challan", entityId: id });
+  back("ok=Challan updated");
 }
 async function voidChallan(data) {
   "use server";
   const ctx = await writer(["admin"]);
   const id = String(data.get("id")), reason = String(data.get("reason") || "").trim();
-  if (!reason || !mongoose.isValidObjectId(id) || !(await Challan.findOneAndUpdate({ _id: id, ...ctx.scope, paid: 0 }, { void: { reason, at: new Date() } }))) back("error=Only unpaid challans can be voided, with a reason");
+  if (!reason || !mongoose.isValidObjectId(id) || !(await Challan.findOneAndUpdate({ _id: id, ...ctx.scope, paid: 0 }, { void: { reason, at: new Date() } }))) back("error=Only an unpaid challan can be deleted");
   await AuditLog.create({ ...ctx.scope, actorId: ctx.user._id, action: "void", entity: "Challan", entityId: id });
-  back("ok=Challan voided");
+  back("ok=Challan deleted");
 }
 
 export default async function Page({ searchParams }) {
@@ -72,10 +71,12 @@ export default async function Page({ searchParams }) {
         <label>Month<input type="month" name="period" defaultValue={today().slice(0, 7)} required /></label>
         <label>Amount (PKR)<input name="amount" inputMode="decimal" required /></label>
         <label>Due date<input type="date" name="dueDate" required /></label><button>Generate</button></form></Popup>}</div>
-    {list.length ? <div className="su-card"><table><thead><tr><th>Student</th><th>Fee</th><th>Due</th><th>Total</th><th>Balance</th><th /></tr></thead><tbody>{list.map((c) => { const s = students.find((x) => String(x._id) === String(c.studentId)); const due = c.total - c.paid; return <tr key={String(c._id)}>
-      <td>{s?.name} <small>{s?.admissionNo}</small></td><td>{c.type}, {c.period}</td><td>{c.dueDate}</td><td>{pkr(c.total)}</td><td>{c.void?.at ? "Void" : pkr(due)}</td>
-      <td>{canWrite && !c.void?.at && <form action={adjust} className="tg-filters" key={`t${c.total}`}><input type="hidden" name="id" value={String(c._id)} /><input name="total" defaultValue={c.total / 100} aria-label="Fee for this student" size={7} /><button>Change fee</button></form>}{canWrite && !c.void?.at && due > 0 && <form action={pay} className="tg-filters" key={c.paid}><input type="hidden" name="id" value={String(c._id)} /><input name="amount" defaultValue={due / 100} aria-label="Amount" size={7} /><button>Receive</button></form>}
-        {canWrite && ctx.user.role === "admin" && !c.void?.at && c.paid === 0 && <form action={voidChallan} className="tg-filters"><input type="hidden" name="id" value={String(c._id)} /><input name="reason" placeholder="Void reason" aria-label="Void reason" required /><button>Void</button></form>}</td></tr>; })}</tbody></table></div> : <p>No challans here.</p>}
+    {list.length ? <div className="su-card"><table><thead><tr><th>Student</th><th>Fee</th><th>Due date</th><th>Total</th><th>Balance</th><th /></tr></thead><tbody>{list.map((c) => { const st = students.find((x) => String(x._id) === String(c.studentId)), due = c.total - c.paid, hid = <input type="hidden" name="id" value={String(c._id)} />; return <tr key={String(c._id)}>
+      <td><b>{st?.name}</b><br /><small>{st?.admissionNo}</small></td><td>{c.type}<br /><small>{c.period}</small></td><td className="nx-nowrap">{c.dueDate}</td><td className="nx-nowrap">{pkr(c.total)}</td><td className="nx-nowrap">{c.void?.at ? <span className="su-no">Deleted</span> : due > 0 ? <b className="su-no">{pkr(due)}</b> : <span className="su-ok">Paid</span>}</td>
+      <td>{canWrite && !c.void?.at && <div className="su-cell" key={`${c.total}-${c.paid}-${c.dueDate}`}>
+        {due > 0 && <Popup label="Receive" title={`Receive fee from ${st?.name}`}><form action={pay} className="su-form">{hid}<label>Amount (PKR)<input name="amount" defaultValue={due / 100} required /></label><button>Receive payment</button></form></Popup>}
+        <Popup label="Edit" tone="su-btn" title={`Edit challan of ${st?.name}`}><form action={adjust} className="su-form">{hid}<label>Total fee (PKR)<input name="total" defaultValue={c.total / 100} required /></label><label>Due date<input type="date" name="dueDate" defaultValue={c.dueDate} required /></label><button>Save changes</button></form></Popup>
+        {ctx.user.role === "admin" && c.paid === 0 && <Popup label="Delete" tone="su-btn danger" title="Delete this challan?"><form action={voidChallan} className="su-form">{hid}<label>Reason<input name="reason" required /></label><button>Yes, delete</button></form></Popup>}</div>}</td></tr>; })}</tbody></table></div> : <p className="nx-empty">No challans here.</p>}
     <nav className="su-pager">{page > 1 && <a href={`?status=${params.status || "pending"}&page=${page - 1}`}>Previous</a>}{list.length === 30 && <a href={`?status=${params.status || "pending"}&page=${page + 1}`}>Next</a>}</nav>
   </Shell>;
 }
