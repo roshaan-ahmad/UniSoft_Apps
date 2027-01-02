@@ -1,131 +1,20 @@
-@import url("https://fonts.googleapis.com/css2?family=Allura&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Allura&family=Shrikhand&display=swap");
 /* Sidebar footer, coloured from the theme */
-.tg-app > .tg-portal-nav.tg-portal-nav.tg-portal-nav::after {
-  content: none;
-}
-.tg-portal.tg-app > .tg-portal-nav {
-  padding-bottom: 62px;
-}
-.nx-powered {
-  display: none;
-}
-@media screen and (min-width: 761px) {
-  body:has(.tg-app) .nx-powered {
-    display: flex;
-    position: fixed;
-    left: 0;
-    bottom: 0;
-    width: 236px;
-    height: 52px;
-    box-sizing: border-box;
-    z-index: 25;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    background: var(--brand-dark, #101b32);
-    border-top: 1px solid #ffffff22;
-    font:
-      700 11px "Segoe UI",
-      system-ui,
-      sans-serif;
-    color: #a9b0bd;
-    white-space: nowrap;
-  }
-  .nx-powered strong {
-    font-size: 20px;
-    color: #ffd24a;
-    font-family: "Shrikhand", serif;
-    font-weight: 400;
-    font-style: normal;
-  }
-  body:has(.tg-app.tg-min, .tg-nav-min) .nx-powered {
-    width: 72px;
-  }
-  body:has(.tg-app.tg-min, .tg-nav-min) .nx-powered span {
-    display: none;
-  }
-  body:has(.tg-app.tg-min, .tg-nav-min) .nx-powered strong {
-    font-size: 10px;
-  }
-}
+.tg-app>.tg-portal-nav.tg-portal-nav.tg-portal-nav::after{content:none}
+.tg-portal.tg-app>.tg-portal-nav{padding-bottom:62px}
+.nx-powered{display:none}
+@media screen and (min-width:761px){
+body:has(.tg-app) .nx-powered{display:flex;position:fixed;left:0;bottom:0;width:236px;height:52px;box-sizing:border-box;z-index:25;align-items:center;justify-content:center;gap:9px;background:var(--brand-dark,#101b32);border-top:1px solid #ffffff22;font:700 11px "Segoe UI",system-ui,sans-serif;color:#a9b0bd;white-space:nowrap}
+.nx-powered strong{font-size:18px;color:color-mix(in srgb,var(--brand,#2b55a0) 40%,#fff)}
+body:has(.tg-app.tg-min,.tg-nav-min) .nx-powered{width:72px}
+body:has(.tg-app.tg-min,.tg-nav-min) .nx-powered span{display:none}
+body:has(.tg-app.tg-min,.tg-nav-min) .nx-powered strong{font-size:10px}}
 /* Theme icon sits in the middle of its circle */
-.tg-app > .tg-portal-nav .tg-theme-box button.tg-theme-button.tg-theme-button {
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  gap: 0 !important;
-  padding: 0 !important;
-}
-@media print {
-  .nx-powered {
-    display: none !important;
-  }
-}
+.tg-app>.tg-portal-nav .tg-theme-box button.tg-theme-button.tg-theme-button{display:flex!important;justify-content:center!important;align-items:center!important;gap:0!important;padding:0!important}
+@media print{.nx-powered{display:none!important}}
 /* Billing */
-.bl-status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 20px;
-  border-radius: 18px;
-  background: #fff;
-  border: 1px solid #e3e8f2;
-  border-left: 6px solid #d92d20;
-}
-.bl-status.ok {
-  border-left-color: #1f7a4d;
-}
-.bl-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 18px;
-  margin: 18px 0;
-}
-.bl-box {
-  padding: 20px;
-  background: #fff;
-  border: 1px solid #e3e8f2;
-  border-radius: 20px;
-  box-shadow: 0 8px 28px #10204012;
-}
-.tg-portal .bl-box h3 {
-  margin: 0 0 14px;
-}
-.bl-account {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  margin-bottom: 10px;
-  border: 1px solid #e3e8f2;
-  border-radius: 14px;
-}
-.bl-account div {
-  display: grid;
-}
-.bl-account small {
-  color: #5f6d83;
-}
-.bl-account strong {
-  font-size: 17px;
-  letter-spacing: 0.5px;
-  color: #17243a;
-}
-.bl-qr {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.bl-qr img {
-  width: min(230px, 100%);
-  border: 1px solid #e3e8f2;
-  border-radius: 16px;
-}
-.bl-box .su-form {
-  grid-template-columns: 1fr;
-}
+.bl-status{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 20px;border-radius:18px;background:#fff;border:1px solid #e3e8f2;border-left:6px solid #d92d20}.bl-status.ok{border-left-color:#1f7a4d}
+.bl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin:18px 0}
+.bl-box{padding:20px;background:#fff;border:1px solid #e3e8f2;border-radius:20px;box-shadow:0 8px 28px #10204012}.tg-portal .bl-box h3{margin:0 0 14px}
+.bl-account{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:10px;border:1px solid #e3e8f2;border-radius:14px}.bl-account div{display:grid}.bl-account small{color:#5f6d83}.bl-account strong{font-size:17px;letter-spacing:.5px;color:#17243a}
+.bl-qr{display:grid;justify-items:center;gap:6px;text-align:center}.bl-qr img{width:min(230px,100%);border:1px solid #e3e8f2;border-radius:16px}
+.bl-box .su-form{grid-template-columns:1fr}

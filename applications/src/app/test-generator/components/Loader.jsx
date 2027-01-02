@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import "./nexus-extra.css";
+import { MobileNav } from "./MobileNav";
 
 // Shows the spinning logo while a server action, page data or database API is in progress
 export function Loader() {
@@ -20,6 +21,7 @@ export function Loader() {
     return () => { window.fetch = original; clearTimeout(timer); };
   }, []);
   return <>
+    <MobileNav />
     <div className="nx-powered"><span>Powered By</span><strong>UniSoft.Pvt</strong></div>
     {busy && <Spinner />}
   </>;

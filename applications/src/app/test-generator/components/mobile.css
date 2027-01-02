@@ -1,0 +1,54 @@
+.nx-top,.nx-shade{display:none}
+/* Safe at every width */
+.tg-portal img,.tg-portal video{max-width:100%}.tg-main{min-width:0;overflow-wrap:anywhere}
+.nx-grid,.su-schools,.pc-grid,.tg-cards,.tg-schools{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))!important}
+.su-two,.bl-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))!important}
+.su-card,.tg-p-scroll{overflow-x:auto}
+
+@media screen and (max-width:760px){
+.tg-portal input,.tg-portal select,.tg-portal textarea{font-size:16px!important}
+.tg-portal button,.tg-portal select,.tg-portal input:not([type=checkbox]):not([type=radio]){min-height:44px}
+.tg-portal h2{font-size:21px!important}.tg-portal h3{font-size:17px}
+/* Top bar */
+body:has(.tg-app) .nx-top{display:flex;align-items:center;gap:10px;position:fixed;inset:0 0 auto;height:60px;z-index:30;padding:0 10px;background:var(--brand-dark,#101b32);color:#fff}
+.nx-top button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:#ffffff1a;color:#fff}.nx-top b{letter-spacing:3px}
+body .tg-portal.tg-app{display:block!important}
+.tg-portal.tg-app>.tg-main{padding:74px 12px 28px!important}
+/* Drawer: moved with "left", so the fixed theme button inside it stays on screen */
+.tg-portal.tg-app>.tg-portal-nav{position:fixed!important;top:0;bottom:0;left:-300px;width:280px!important;height:auto!important;z-index:40;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch;overflow-y:auto;margin:0;border-radius:0;padding:14px 12px 62px;transition:left .22s}
+body.nx-menu .tg-portal.tg-app>.tg-portal-nav{left:0}
+body:not(.nx-menu) .tg-app>.tg-portal-nav>*:not(.tg-theme-box){visibility:hidden}
+.tg-app>.tg-portal-nav .tg-nav-text{display:inline!important}.tg-app>.tg-portal-nav>.tg-collapse{display:none!important}
+.tg-app>.tg-portal-nav>*{flex-shrink:0;justify-content:flex-start!important}
+body.nx-menu .nx-shade{display:block;position:fixed;inset:0;z-index:35;background:#0a1228a8}
+body.nx-menu .nx-powered{display:flex!important;position:fixed;left:0;bottom:0;width:280px;height:52px;z-index:41;align-items:center;justify-content:center;gap:8px;background:var(--brand-dark,#101b32);color:#a9b0bd;font:700 11px system-ui}
+.nx-bell{top:8px!important;right:10px!important}body.nx-menu .nx-bell{display:none}
+.tg-app>.tg-portal-nav .tg-theme-box{top:8px!important;right:62px!important}body.nx-menu .tg-app .tg-theme-box{display:none}
+.tg-app .tg-theme-box .tg-theme-pop{top:64px!important;right:8px!important;width:min(270px,calc(100vw - 16px))}
+.nx-drop{position:fixed!important;top:64px!important;left:8px;right:8px!important;width:auto!important}
+/* Headers, toolbars, grids */
+.su-top,.tg-head,.nx-bar{flex-wrap:wrap}.su-top img{width:44px;height:44px}
+.nx-tools,.su-pick{width:100%;margin:0!important}.su-pick select{flex:1;min-width:0}
+.tg-filters,.nx-bar,.su-actions,.tg-head{display:grid!important;grid-template-columns:1fr;gap:8px;align-items:stretch}.tg-filters>*,.nx-bar>*,.tg-head>*{width:100%;min-width:0!important;margin:0!important}
+.su-actions{grid-template-columns:1fr 1fr}.su-actions>*{text-align:center}
+.su-kpis,.tg-stats,.nx-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.su-kpi{padding:12px}.su-kpi strong,.tg-stats strong{font-size:20px!important}
+.tg-form-grid,.su-form,.tg-modal .su-form,.tg-tool-form,.tg-auth-form{grid-template-columns:1fr!important}.su-assign label{min-height:36px}
+/* Tables become cards */
+.su-card{background:none!important;border:0!important;overflow:visible}.su-card thead{display:none}.su-card table,.su-card tbody,.su-card tr,.su-card td{display:block;width:100%;box-sizing:border-box}
+.su-card tr{margin-bottom:12px;padding:6px 14px;background:var(--panel,#fff);border:1px solid #d5deed;border-radius:14px}
+.su-card td{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 0!important;border:0!important;border-bottom:1px solid #eef1f6!important;text-align:right}
+.su-card td:last-child{border-bottom:0!important}.su-card td:empty{display:none}.su-card td::before{content:attr(data-label);color:#5f6d83;font-size:12px;font-weight:700;text-align:left}.su-cell{justify-content:flex-start;width:100%}.su-cell>*{flex:1}.su-cell button{width:100%}
+/* Popups open as bottom sheets */
+.tg-portal .tg-modal,.qp{inset:auto 0 0!important;width:100%!important;max-width:100%!important;margin:0!important;max-height:92dvh;border-radius:18px 18px 0 0;box-sizing:border-box}
+/* Test generator */
+.tg-portal .tg-shell{display:block;padding:0!important}.tg-heading-row{flex-wrap:wrap}.tg-heading-row h1{font-size:24px}
+.tg-stepper{flex-direction:row!important;overflow-x:auto;position:static!important}.tg-step{flex:0 0 auto}
+.tg-workspace{grid-template-columns:minmax(0,1fr)!important}.tg-main-panel,.tg-summary-card,.tg-help-card{padding:14px!important}.tg-sidebar{position:static!important}
+.tg-choice-row{grid-template-columns:1fr 1fr!important}.tg-panel-footer>*,.tg-panel-footer button{width:100%;justify-content:center}.tg-actions>button{flex:1 1 140px}
+.tg-paper-preview{padding:12px!important;font-size:12px}.tg-p-head{grid-template-columns:52px 1fr!important}.tg-p-head h2{font-size:17px!important}.tg-p-head>div:last-child{display:none}.tg-p-question{flex-direction:column;gap:2px}
+/* Sign in and join */
+.tg-portal.tg-auth{display:block!important;height:auto!important;overflow:visible!important}
+.tg-portal.tg-auth .tg-hero{height:auto!important;min-height:0;padding:20px 16px;gap:10px}.tg-hero .tg-hero-motto{font-size:24px!important}.tg-hero .tg-stage{min-height:0!important;height:auto!important;gap:8px}.tg-hero .tg-stage img{width:76px!important}.tg-orb,.tg-stage::before,.tg-hero>div:last-child p{display:none!important}
+.tg-portal.tg-auth .tg-auth-panel{height:auto!important;padding:20px 14px}.tg-login-card{padding:20px!important;width:100%!important;box-sizing:border-box}}
+@media screen and (max-width:380px){.su-actions,.tg-choice-row,.nx-roles{grid-template-columns:1fr!important}}
+@media print{.nx-top,.nx-shade{display:none!important}}
