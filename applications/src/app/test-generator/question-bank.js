@@ -1,6 +1,7 @@
 import physics9 from "./QuestionBank/Class9th/physics";
 import physics10 from "./QuestionBank/Class10th/physics";
 import chemistry10 from "./QuestionBank/Class10th/Chemistry";
+import chemistryClass9 from "./QuestionBank/Class9th/chemistry";
 
 const TYPES = { mcq: "MCQ", short: "Short", long: "Long" };
 
@@ -53,6 +54,20 @@ export const BANK = {
     "Thermal Properties of Matter",
     "Magnetism",
     "Nature of Science",
+  ]),
+
+    "9|Chemistry": load(chemistryClass9, 9, "Chemistry", [
+    "States of Matter and Phase Changes",
+    "Atomic Structure",
+    "Chemical Bonding",
+    "Stoichiometry",
+    "Energetics",
+    "Equilibria",
+    "Acid Base Chemistry",
+    "Periodic Table and Periodicity",
+    "Group Properties and Elements",
+    "Environmental Chemistry",
+    "Hydrocarbons",
   ]),
 
   "10|Physics": load(physics10, 10, "Physics", [
